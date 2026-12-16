@@ -47,7 +47,8 @@ La lista completa de cambios, versión por versión, está en [docs/HISTORIAL.md
 
 <p align="center">
   <img src="docs/captura-1.jpg" alt="Ajustes de Aura: elegir el estilo de la pantalla de inicio" width="30%">
-  <!-- más capturas: docs/captura-2.jpg, captura-3.jpg… -->
+  <img src="docs/captura-2.jpg" alt="Ajustes de Aura: fondo y estilo con la vista previa del bloqueo y del inicio" width="30%">
+  <!-- más capturas: docs/captura-3.jpg, captura-4.jpg… -->
 </p>
 
 ## Descargar
