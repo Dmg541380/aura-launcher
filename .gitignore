@@ -1,0 +1,27 @@
+# Compilados y archivos locales
+*.apk
+*.aab
+*.ap_
+*.dex
+build/
+app/build/
+.gradle/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.iml
+.idea/
+.DS_Store
+
+# Claves de firma: nunca al repositorio
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+google-services.json
+
+# Fotos de fondo de los estilos: son imágenes de referencia personales y no se publican.
+# El launcher funciona sin ellas (esos estilos usan su fondo dibujado).
+app/src/main/assets/bg/*
+!app/src/main/assets/bg/aura_logo.webp
