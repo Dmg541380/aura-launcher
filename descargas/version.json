@@ -1,8 +1,8 @@
 {
   "android": {
-    "versionCode": 2,
-    "versionName": "4.0",
+    "versionCode": 3,
+    "versionName": "4.1",
     "url": "https://github.com/Dmg541380/aura-launcher",
-    "notas": "Aura 4.0"
+    "notas": "Te pregunta tu nombre en vez de traer uno fijo, avisa cuando hay versión nueva y gasta menos batería."
   }
 }
