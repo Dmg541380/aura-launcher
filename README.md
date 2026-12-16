@@ -10,14 +10,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dmg541380/aura-launcher/releases/latest"><img src="https://img.shields.io/github/v/release/Dmg541380/aura-launcher?label=versi%C3%B3n&logo=android&logoColor=white&color=3DDC84" alt="Última versión"></a>
+  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-4.0.apk"><img src="https://img.shields.io/badge/versi%C3%B3n-4.0-3DDC84?logo=android&logoColor=white" alt="Versión 4.0"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-555" alt="Necesita Android 10 o más nuevo">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue" alt="Licencia MIT"></a>
-  <a href="https://github.com/Dmg541380/aura-launcher/releases"><img src="https://img.shields.io/github/downloads/Dmg541380/aura-launcher/total?label=descargas&color=8A2BE2" alt="Descargas"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dmg541380/aura-launcher/releases/latest"><b>⬇ Descargar para Android (APK)</b></a>
+  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-4.0.apk"><b>⬇ Descargar para Android (APK)</b></a>
 </p>
 
 <p align="center">
@@ -48,7 +47,7 @@ La lista completa de cambios, versión por versión, está en [docs/HISTORIAL.md
 
 ## Descargar
 
-1. Abre la [última versión](https://github.com/Dmg541380/aura-launcher/releases/latest) y baja el archivo `.apk`.
+1. Baja el [APK de Aura 4.0](https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-4.0.apk) (también está en la carpeta `descargas/`).
 2. Ábrelo en el teléfono y permite instalar apps de esta fuente.
 3. Pulsa el botón de inicio y elige **Aura → Siempre**.
 
