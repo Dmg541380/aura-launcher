@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="docs/logo.png" alt="Logo de Aura Launcher" width="140">
+  <img src="docs/banner.png" alt="Aura Launcher: launcher minimalista para Android con la mascota Auri" width="100%">
 </p>
-
-<h1 align="center">Aura Launcher</h1>
 
 <p align="center">
   Launcher para Android minimalista, hecho en Java, con <b>Auri</b>, una mascota que reacciona a lo que pasa en tu teléfono.<br>
@@ -16,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-4.0.apk"><b>⬇ Descargar para Android (APK)</b></a>
+  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-4.0.apk"><img src="https://img.shields.io/badge/Descargar%20APK-4.0-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Descargar el APK de Aura Launcher 4.0" height="44"></a>
 </p>
 
 <p align="center">
@@ -44,6 +42,17 @@ with Auri, a little mascot that reacts to Wi‑Fi, charging, music and notificat
 - **Liviano:** sin librerías externas, pausa las animaciones al salir y libera memoria.
 
 La lista completa de cambios, versión por versión, está en [docs/HISTORIAL.md](docs/HISTORIAL.md).
+
+<!-- CAPTURAS: aquí van las capturas reales de la app cuando estén en docs/ (captura-1.jpg, captura-2.jpg…).
+## Capturas
+
+<p align="center">
+  <img src="docs/captura-1.jpg" width="24%">
+  <img src="docs/captura-2.jpg" width="24%">
+  <img src="docs/captura-3.jpg" width="24%">
+  <img src="docs/captura-4.jpg" width="24%">
+</p>
+-->
 
 ## Descargar
 
