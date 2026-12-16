@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-4.1.apk"><img src="https://img.shields.io/badge/Descargar%20APK-4.1-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Descargar el APK de Aura Launcher 4.0" height="44"></a>
+  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-4.1.apk"><img src="https://img.shields.io/badge/Descargar%20APK-4.1-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Descargar el APK de Aura Launcher 4.1" height="44"></a>
 </p>
 
 <p align="center">
