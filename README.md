@@ -43,16 +43,12 @@ with Auri, a little mascot that reacts to Wi‑Fi, charging, music and notificat
 
 La lista completa de cambios, versión por versión, está en [docs/HISTORIAL.md](docs/HISTORIAL.md).
 
-<!-- CAPTURAS: aquí van las capturas reales de la app cuando estén en docs/ (captura-1.jpg, captura-2.jpg…).
 ## Capturas
 
 <p align="center">
-  <img src="docs/captura-1.jpg" width="24%">
-  <img src="docs/captura-2.jpg" width="24%">
-  <img src="docs/captura-3.jpg" width="24%">
-  <img src="docs/captura-4.jpg" width="24%">
+  <img src="docs/captura-1.jpg" alt="Ajustes de Aura: elegir el estilo de la pantalla de inicio" width="30%">
+  <!-- más capturas: docs/captura-2.jpg, captura-3.jpg… -->
 </p>
--->
 
 ## Descargar
 
