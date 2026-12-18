@@ -1,8 +1,8 @@
 {
   "android": {
-    "versionCode": 6,
-    "versionName": "5.2",
-    "url": "https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.2.apk",
-    "notas": "Modo claro y oscuro, editor de íconos, isla con forma, menús de apps cursivo y circular, cuatro inicios nuevos y el bloqueo Año en colores."
+    "versionCode": 8,
+    "versionName": "5.4",
+    "url": "https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.4.apk",
+    "notas": "Hogar de cristal con Wi-Fi, linterna, alarma y música reales; la alarma abre el reloj y tiene botón para crear una; tamaño de íconos y de la esfera en el menú circular."
   }
 }

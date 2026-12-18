@@ -8,13 +8,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.2.apk"><img src="https://img.shields.io/badge/versi%C3%B3n-5.2-3DDC84?logo=android&logoColor=white" alt="Versión 5.2"></a>
+  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.4.apk"><img src="https://img.shields.io/badge/versi%C3%B3n-5.4-3DDC84?logo=android&logoColor=white" alt="Versión 5.4"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-555" alt="Necesita Android 10 o más nuevo">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue" alt="Licencia MIT"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.2.apk"><img src="https://img.shields.io/badge/Descargar%20APK-5.2-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Descargar el APK de Aura Launcher 5.2" height="44"></a>
+  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.4.apk"><img src="https://img.shields.io/badge/Descargar%20APK-5.4-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Descargar el APK de Aura Launcher 5.4" height="44"></a>
 </p>
 
 <p align="center">
@@ -50,12 +50,13 @@ La lista completa de cambios, versión por versión, está en [docs/HISTORIAL.md
 <p align="center">
   <img src="docs/captura-1.jpg" alt="Ajustes de Aura: elegir el estilo de la pantalla de inicio" width="30%">
   <img src="docs/captura-2.jpg" alt="Ajustes de Aura: fondo y estilo con la vista previa del bloqueo y del inicio" width="30%">
-  <!-- más capturas: docs/captura-3.jpg, captura-4.jpg… -->
+  <img src="docs/captura-3.jpg" alt="Menú de apps circular de Aura: los íconos en burbujas sobre una esfera que se gira con el dedo" width="30%">
+  <!-- más capturas: docs/captura-4.jpg… -->
 </p>
 
 ## Descargar
 
-1. Baja el [APK de Aura 5.2](https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.2.apk) (también está en la carpeta `descargas/`).
+1. Baja el [APK de Aura 5.4](https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.4.apk) (también está en la carpeta `descargas/`).
 2. Ábrelo en el teléfono y permite instalar apps de esta fuente.
 3. Pulsa el botón de inicio y elige **Aura → Siempre**.
 
