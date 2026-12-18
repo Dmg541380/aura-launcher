@@ -530,3 +530,11 @@ Reloj de tarjeta, Gato pescador, Columna, Aura de color, Carga (porcentaje en pu
 - **Hogar de cristal, alarma**: al tocar la tarjeta se abre la misma alarma que va a sonar; si el teléfono no lo permite, se abre la lista de alarmas, luego el Reloj de Samsung, el de Google o el de Android, y si no hay ninguno, la pantalla para crear una. La hora se lee también en teléfonos que no la reportan de la forma normal.
 - **Hogar de cristal, alarma**: el interruptor que no apagaba nada se cambió por un botón **+** para crear una alarma nueva. Sin alarmas muestra "Sin alarmas próximas".
 - **Menú de apps circular**: dos ajustes nuevos en Ajustes › Apps: **Tamaño de los íconos** (60 a 150 %) y **Tamaño de la esfera** (70 a 140 %). Se aplican al momento, en la esfera y en el panal, sin que las burbujas se tapen.
+
+## Versión 5.5
+
+- Ajustes más simples: arriba queda solo lo esencial (estilo, modo claro u oscuro, color, menú de apps, tu nombre y fondo). Todo lo demás vive en 9 grupos que se abren en la misma pantalla: inicio, apps e íconos, bloqueo, isla, música y asistente, Auri, animaciones y vidrio, modo fácil y niños, batería y sistema. Se quitaron las opciones repetidas y el buscador lleva directo al grupo de cada ajuste.
+- Memoria: las vistas previas de los ajustes ocupan máximo 10 MB y se liberan al cerrar los ajustes. En Batería y sistema se ve cuánta memoria usa Aura de verdad.
+- Auri ya no se para encima de los textos de los inicios: busca un sitio libre.
+- Textos derechos y sin encimarse: tarjeta del clima del estilo 31, encabezado del estilo 36 (ya no queda bajo la cámara), párrafo del estilo 43, y bloqueos "Curva 3·1" y "Verde".
+- Los chips de la vista previa de la isla ya no se parten en dos líneas.

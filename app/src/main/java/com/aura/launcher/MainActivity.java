@@ -825,7 +825,10 @@ public class MainActivity extends Activity implements Hub.Listener {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (level >= TRIM_MEMORY_UI_HIDDEN) Bg.trimTo(12L << 20);
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            Bg.trimTo(12L << 20);
+            if (homeSheet == null || !homeSheet.isShowing()) prevCache.evictAll();
+        }
         if (level >= TRIM_MEMORY_BACKGROUND) NewFaces.trim();
         if (level >= TRIM_MEMORY_BACKGROUND) {
             IconCache.trim();
@@ -4048,7 +4051,7 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     String timeGreeting() {
         int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        String name = prefs.getString("name", "");
+        String name = panelName().isEmpty() ? prefs.getString("name", "") : panelName();
         String n = name == null || name.trim().isEmpty() ? "" : ", " + name.trim();
         if (h < 12) return "¡Buenos días" + n + "! ☀️";
         if (h < 19) return "¡Buenas tardes" + n + "! 👋";
@@ -4230,7 +4233,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         String m = text;
         if (m == null) {
             int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-            String name = prefs.getString("name", "");
+            String name = panelName().isEmpty() ? prefs.getString("name", "") : panelName();
             if (rnd.nextInt(5) == 0 && name != null && !name.trim().isEmpty())
                 m = name.trim() + ", " + (h < 12 ? "hoy vas con todo ☀️" : h < 19 ? "vas muy bien 💫" : "mereces descansar 🌙");
             else if (h >= 23 || h < 5) m = "Ya es tarde… a dormir rico 🌙";
@@ -7790,6 +7793,9 @@ public class MainActivity extends Activity implements Hub.Listener {
             if (!pxClosing) for (PxPage p : pxPages) pxLastRoute.add(p.id);
             pxLastClose = pxClosing ? 0 : System.currentTimeMillis();
             pxPages.clear();
+            pxGroupIds.clear();
+            pxGroupViews.clear();
+            prevCache.evictAll();   // las vistas previas solo hacen falta con Ajustes abierto
             kidPass = false;
             // Aura 5: al salir de Ajustes tras cambiar de modo, el inicio y los cajones se rearman con los colores nuevos
             if (themeDirty) {
@@ -7940,18 +7946,16 @@ public class MainActivity extends Activity implements Hub.Listener {
     static final String[] PX_TITLES = {"Fondo y estilo", "Pantalla de inicio", "Modo Glass", "Apps e íconos", "Pantalla de bloqueo", "Dynamic Island",
             "Música · DMG Sound", "Asistente y modos", "Auri", "Animaciones", "Modo fácil y niños", "Batería y rendimiento", "Sistema", "Acerca de Aura", "Buscar"};
 
-    /** Orden de las secciones en la pantalla única de Ajustes. */
-    static final String[] PX_ONE = {"inicio", "estilo", "apps", "musica", "auri", "bloqueo", "isla", "ia", "bateria", "anim", "glass", "facil", "sistema", "acerca"};
-    final java.util.HashMap<String, View> pxAnchors = new java.util.HashMap<>();
     int pxKeepY;
 
-    /** Baja hasta una sección de la pantalla de Ajustes. */
+    /** Abre el grupo donde vive una sección y lo sube hasta arriba ("esencial" = arriba del todo). */
     void pxJump(String id) {
-        View a = pxAnchors.get(id);
-        if (a == null || setScroll == null) return;
-        int y = 0;
-        for (View v = a; v != null && v != setScroll; v = v.getParent() instanceof View ? (View) v.getParent() : null) y += v.getTop();
-        setScroll.smoothScrollTo(0, Math.max(0, y - insetTop() - dp(56)));
+        String g = pxGroupOf(id);
+        if (g == null) {
+            if (setScroll != null) setScroll.smoothScrollTo(0, 0);
+            return;
+        }
+        pxToggleGroup(g, true);
     }
 
     String pxTitle(String id) {
@@ -8076,90 +8080,177 @@ public class MainActivity extends Activity implements Hub.Listener {
             case "buscar":
                 pxSearch(b);
                 return;
-            default:
-                pxSection(pg.id, b);
-                break;
+            default: {
+                String g = pxGroupOf(pg.id);
+                if (g != null) pxFillGroup(g, b);
+                return;
+            }
         }
-        pixelize(b, from);
     }
 
     // ───────── página principal ─────────
 
-    /** Contenido de una sección de Ajustes. Ahora todas se ven juntas en una sola pantalla. */
-    private void pxSection(String id, LinearLayout b) {
+    /** Grupos de "Personaliza más": uno abierto a la vez, dentro de la misma pantalla. */
+    static final String[] PX_GROUPS = {"g_inicio", "g_apps", "g_bloqueo", "g_isla", "g_musica", "g_auri", "g_efectos", "g_facil", "g_sistema"};
+    static final String[] PX_GROUP_TITLES = {"Pantalla de inicio", "Apps e íconos", "Pantalla de bloqueo", "Dynamic Island", "Música y asistente",
+            "Auri", "Animaciones y vidrio", "Modo fácil y niños", "Batería y sistema"};
+    static final int[] PX_GROUP_ICONS = {PixelUi.IC_HOME, PixelUi.IC_APPS, PixelUi.IC_LOCK, PixelUi.IC_ISLAND, PixelUi.IC_MUSIC,
+            PixelUi.IC_PET, PixelUi.IC_ANIM, PixelUi.IC_EASY, PixelUi.IC_BATT};
+    static final int[] PX_GROUP_COLORS = {0xFFA8C7FA, 0xFF8FE3C7, 0xFFDDB8FF, 0xFFE8E8EC, 0xFFFFB1C8, 0xFFFFE08A, 0xFF9EE7FF, 0xFFC6EE8F, 0xFFFFB68A};
+    String pxOpen;
+    final ArrayList<String> pxGroupIds = new ArrayList<>();
+    final ArrayList<View[]> pxGroupViews = new ArrayList<>();   // {fila, contenido, flecha}
+    private final android.animation.ValueAnimator[] pxAnims = new android.animation.ValueAnimator[PX_GROUPS.length];
+
+    /** A qué grupo pertenece una sección antigua (para el buscador y los atajos). Null = "Lo esencial". */
+    static String pxGroupOf(String id) {
+        if (id == null) return null;
+        if (id.startsWith("g_")) return id;
         switch (id) {
+            case "esencial":
+                return null;
             case "estilo":
-                pxStylePage(b);
-                break;
             case "inicio":
-                fillSection(0, b);
-                break;
-            case "glass":
-                pxGlassPage(b);
-                break;
+                return "g_inicio";
             case "apps":
-                pxHead(b, "Pantalla de apps");
-                segRow(b, "Menú de apps", DRAWER_NAMES, drawerMode(), w -> {
-                    setDrawerMode(w);
-                    refreshSettings();
-                });
-                if (drawerMode() == 3) segRow(b, "Forma del menú circular", new String[]{"Esfera", "Panal"}, prefs.getInt("orbitMode", 0), w -> {
-                    prefs.edit().putInt("orbitMode", w).apply();
-                    if (orbitDrawer != null) orbitDrawer.setMode(w, false);
-                });
-                if (drawerMode() == 3) {
-                    Runnable orbLive = () -> {
-                        if (orbitDrawer != null) orbitDrawer.readSizes();
-                    };
-                    stepRow(b, "Tamaño de los íconos (%)", "orbIcon", 100, 60, 150, 10, "%", orbLive);
-                    stepRow(b, "Tamaño de la esfera (%)", "orbSize", 100, 70, 140, 10, "%", orbLive);
-                }
-                fillSection(1, b);
-                break;
+                return "g_apps";
             case "bloqueo":
-                fillSection(2, b);
-                pxHead(b, "Pantalla");
-                tog(b, "Fondo negro AMOLED", "Todas las pantallas de bloqueo sobre negro puro: ahorra batería", prefs.getBoolean("lockAmoled", true), () -> {
+                return "g_bloqueo";
+            case "isla":
+                return "g_isla";
+            case "musica":
+            case "ia":
+                return "g_musica";
+            case "auri":
+                return "g_auri";
+            case "anim":
+            case "glass":
+                return "g_efectos";
+            case "facil":
+                return "g_facil";
+            default:
+                return "g_sistema";
+        }
+    }
+
+    static String pxGroupTitle(String id) {
+        String g = pxGroupOf(id);
+        if (g == null) return "Lo esencial";
+        for (int i = 0; i < PX_GROUPS.length; i++) if (PX_GROUPS[i].equals(g)) return PX_GROUP_TITLES[i];
+        return "Ajustes";
+    }
+
+    /** Lo que muestra cada grupo cuando lo abres. */
+    private void pxFillGroup(String gid, LinearLayout box) {
+        box.removeAllViews();
+        switch (gid) {
+            case "g_inicio":
+                fillSection(0, box);
+                break;
+            case "g_apps":
+                pxAppsGroup(box);
+                break;
+            case "g_bloqueo":
+                fillSection(2, box);
+                pxHead(box, "Pantalla");
+                tog(box, "Fondo negro AMOLED", "Todas las pantallas de bloqueo sobre negro puro: ahorra batería", prefs.getBoolean("lockAmoled", true), () -> {
                     prefs.edit().putBoolean("lockAmoled", !prefs.getBoolean("lockAmoled", true)).apply();
                     prevEpoch++;
                 });
-                pxHead(b, "Dynamic Island");
-                tog(b, "Isla con tu música en el bloqueo", "Carátula, controles y Auri arriba, junto a la cámara", prefs.getBoolean("lockIsland", true), () ->
-                        prefs.edit().putBoolean("lockIsland", !prefs.getBoolean("lockIsland", true)).apply());
                 break;
-            case "isla":
-                pxIslandPage(b);
+            case "g_isla":
+                pxIslandPage(box);
                 break;
-            case "musica":
-                pxMusicPage(b);
+            case "g_musica":
+                pxMusicPage(box);
+                pxHead(box, "Asistente y modos");
+                fillSection(8, box);
                 break;
-            case "ia":
-                fillSection(8, b);
+            case "g_auri":
+                pxAuriHero(box);
+                fillSection(4, box);
                 break;
-            case "auri":
-                pxAuriHero(b);
-                fillSection(4, b);
-                tog(b, "Auri en la Dynamic Island", "Baila con tu música en el bloqueo", prefs.getBoolean("auriIsland", true), () ->
-                        prefs.edit().putBoolean("auriIsland", !prefs.getBoolean("auriIsland", true)).apply());
+            case "g_efectos":
+                pxAnimPage(box);
+                pxHead(box, "Vidrio");
+                pxGlassPage(box);
                 break;
-            case "anim":
-                pxAnimPage(b);
+            case "g_facil":
+                pxEasyPage(box);
                 break;
-            case "facil":
-                pxEasyPage(b);
+            default:
+                pxBatteryPage(box);
+                pxHead(box, "Sistema");
+                fillSection(7, box);
+                pxAbout(box);
                 break;
-            case "bateria":
-                pxBatteryPage(b);
-                break;
-            case "sistema":
-                fillSection(7, b);
-                break;
-            case "acerca":
-                pxAbout(b);
-                break;
-                }
+        }
+        pixelize(box, 0);
     }
 
+    /** Apps e íconos: opciones del menú que usas y cómo se ven los íconos. */
+    private void pxAppsGroup(LinearLayout b) {
+        int dm = drawerMode();
+        if (dm == 0) {
+            pxHead(b, "Menú en rueda");
+            tog(b, "Íconos de la rueda con estilo", "Apagado = línea blanca", prefs.getInt("arcIcons", 0) != 0, () -> {
+                prefs.edit().putInt("arcIcons", prefs.getInt("arcIcons", 0) == 0 ? 1 : 0).apply();
+                applyColors();
+            });
+        } else if (dm == 3) {
+            pxHead(b, "Menú circular");
+            segRow(b, "Forma", new String[]{"Esfera", "Panal"}, prefs.getInt("orbitMode", 0), w -> {
+                prefs.edit().putInt("orbitMode", w).apply();
+                if (orbitDrawer != null) orbitDrawer.setMode(w, false);
+            });
+            Runnable orbLive = () -> {
+                if (orbitDrawer != null) orbitDrawer.readSizes();
+            };
+            stepRow(b, "Tamaño de los íconos (%)", "orbIcon", 100, 60, 150, 10, "%", orbLive);
+            stepRow(b, "Tamaño de la esfera (%)", "orbSize", 100, 70, 140, 10, "%", orbLive);
+        }
+        pxHead(b, "Íconos");
+        tog(b, "Íconos con tema", "Todos del mismo tono, como en Pixel", IconCache.style == IconCache.ST_MONO, () -> {
+            if (IconCache.style == IconCache.ST_MONO) applyIconStyle(prefs.getInt("iconStyleThemed", IconCache.ST_LIQUID));
+            else {
+                prefs.edit().putInt("iconStyleThemed", IconCache.style).apply();
+                applyIconStyle(IconCache.ST_MONO);
+            }
+        });
+        TextView ih = text("Acabado de los íconos", 13, MUTED, "sans-serif-medium");
+        ih.setTag("srch:acabado iconos");
+        b.addView(ih);
+        b.addView(iconGallery());
+        srow(b, "Forma, tamaño y nombres", "Estudio de íconos", () -> {
+            closeSettingsSheet();
+            ui.postDelayed(this::showIconStudio, 260);
+        });
+    }
+
+    private String pxGroupSummary(String gid) {
+        switch (gid) {
+            case "g_inicio":
+                return panelOn() ? STYLE_NAMES[homeStyle()] : "Inicio clásico";
+            case "g_apps":
+                return "Menú " + DRAWER_NAMES[drawerMode()].toLowerCase(ES) + " · íconos " + IconCache.STYLE_NAMES[IconCache.style].toLowerCase(ES);
+            case "g_bloqueo":
+                return "Estilo, reloj y siempre visible";
+            case "g_isla": {
+                int sh = Math.max(0, Math.min(IslandView.SHAPES.length - 1, prefs.getInt("islShape", 0)));
+                return "Forma " + IslandView.SHAPES[sh].toLowerCase(ES) + ", tamaño y luces";
+            }
+            case "g_musica":
+                return appLabelOr(MediaListener.musicPackage(this), "DMG Sound") + " · " + aiName();
+            case "g_auri":
+                return petOn() ? AuriPainter.SKIN_NAMES[Math.max(0, Math.min(AuriPainter.SKIN_NAMES.length - 1, prefs.getInt("auriSkin", AuriPainter.SKIN_MANDA)))] : "Oculto";
+            case "g_efectos":
+                return new String[]{"Rápidas", "Normales", "Suaves"}[Math.max(0, Math.min(2, prefs.getInt("animSpeed", 1)))] + (glassAll() ? " · vidrio activo" : " · sin vidrio");
+            case "g_facil":
+                return (prefs.getBoolean("easyMode", false) ? "Modo fácil activo" : "Letra normal") + (kidMode() ? " · niños" : "");
+            default:
+                return "Memoria, ahorro y permisos";
+        }
+    }
 
     private void pxMain(LinearLayout b) {
         // tarjeta de perfil con Auri
@@ -8167,6 +8258,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         prof.setGravity(Gravity.CENTER_VERTICAL);
         prof.setPadding(dp(16), dp(14), dp(16), dp(14));
         prof.setBackground(round(pxSurface(), 26));
+        prof.setTag("gap");
         PixelUi.AuriBadge ab = new PixelUi.AuriBadge(this, prefs.getInt("auriSkin", AuriPainter.SKIN_MANDA), Theme.tone(cAccent(), 1f) & 0x33FFFFFF | 0x33000000);
         prof.addView(ab, new LinearLayout.LayoutParams(dp(58), dp(58)));
         LinearLayout pc = new LinearLayout(this);
@@ -8176,14 +8268,28 @@ public class MainActivity extends Activity implements Hub.Listener {
         prof.addView(pc, lp(0, -2, 16, 0, 0, 0));
         ((LinearLayout.LayoutParams) pc.getLayoutParams()).weight = 1;
         prof.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Theme.ov(0x22FFFFFF)), null, round(0xFFFFFFFF, 26)));
-        prof.setOnClickListener(v -> pxJump("auri"));
-        b.addView(prof, lp(-1, -2, 0, 0, 0, 14));
+        prof.setOnClickListener(v -> pxJump("g_auri"));
+        b.addView(prof, lp(-1, -2, 0, 0, 0, 10));
+        // buscador
+        LinearLayout sr = new LinearLayout(this);
+        sr.setGravity(Gravity.CENTER_VERTICAL);
+        sr.setPadding(dp(18), 0, dp(18), 0);
+        sr.setBackground(round(pxSurface(), 28));
+        sr.setTag("gap");
+        View si = new View(this);
+        si.setBackground(new PixelUi.Icon(PixelUi.IC_SEARCH, 0, MUTED));
+        sr.addView(si, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        sr.addView(text("Buscar un ajuste", 16, MUTED, "sans-serif"), lp(-2, -2, 14, 0, 0, 0));
+        sr.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Theme.ov(0x22FFFFFF)), null, round(0xFFFFFFFF, 28)));
+        sr.setOnClickListener(v -> pxPush("buscar", true));
+        b.addView(sr, lp(-1, dp(54), 0, 0, 0, 14));
         // sugerencia (como las de Pixel) solo si falta algo importante
         if (!hasNotifAccess()) {
             LinearLayout sg = new LinearLayout(this);
             sg.setOrientation(LinearLayout.VERTICAL);
             sg.setPadding(dp(18), dp(16), dp(18), dp(14));
             sg.setBackground(round(Theme.tone(cAccent(), 0f), 26));
+            sg.setTag("gap");
             sg.addView(text("Activa la Dynamic Island", 17, Theme.tone(cAccent(), 1f), "sans-serif-medium"));
             sg.addView(text("Aura necesita el acceso a notificaciones para mostrar tu música de DMG Sound en la isla y en el bloqueo.", 14, Theme.tone(cAccent(), 1f) & 0xCCFFFFFF, "sans-serif"), lp(-1, -2, 0, 4, 0, 10));
             TextView go = text("Activar", 14, Theme.tone(cAccent(), 0f), "sans-serif-medium");
@@ -8193,22 +8299,289 @@ public class MainActivity extends Activity implements Hub.Listener {
             sg.addView(go, new LinearLayout.LayoutParams(-2, -2));
             b.addView(sg, lp(-1, -2, 0, 0, 0, 14));
         }
-        // Todo en una sola pantalla: cada sección con su título, sin menús que abran otras páginas
-        pxAnchors.clear();
+        // ── Lo esencial: lo que casi todos cambian, sin abrir nada ──
         int from = b.getChildCount();
-        for (int i = 0; i < PX_ONE.length; i++) {
-            TextView t = text(pxTitle(PX_ONE[i]), 24, uiFg(), "sans-serif");
-            t.setTag("gap");
-            t.setPadding(dp(10), dp(i == 0 ? 8 : 30), dp(10), dp(8));
-            b.addView(t, new LinearLayout.LayoutParams(-1, -2));
-            pxAnchors.put(PX_ONE[i], t);
-            pxSection(PX_ONE[i], b);
-        }
+        pxHero(b);
+        pxHead(b, "Apariencia");
+        b.addView(themePicker());
+        b.addView(pxPalette());
+        pxHead(b, "Lo básico");
+        segRow(b, "Menú de apps", DRAWER_NAMES, drawerMode(), w -> {
+            setDrawerMode(w);
+            refreshSettings();
+        });
+        editRow(b, "Tu nombre", "panelName", "", false, this::refreshPanel);
+        srow(b, "Fondo de pantalla", "Galería o fondos de Samsung", () -> safeStart(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Fondo de pantalla")));
         pixelize(b, from);
+        // ── Personaliza más: un grupo abierto a la vez ──
+        TextView more = text("Personaliza más", 22, uiFg(), "sans-serif");
+        more.setTag("gap");
+        more.setPadding(dp(10), dp(22), dp(10), dp(10));
+        b.addView(more, new LinearLayout.LayoutParams(-1, -2));
+        pxGroupIds.clear();
+        pxGroupViews.clear();
+        for (int i = 0; i < PX_GROUPS.length; i++) pxGroupRow(b, i);
+        pxRestyleGroups();
         TextView foot = text("Aura · by: Diego García", 12.5f, FAINT, "sans-serif");
         foot.setGravity(Gravity.CENTER);
         foot.setTag("foot");
         b.addView(foot, lp(-1, -2, 0, 22, 0, 0));
+    }
+
+    /** Vista previa grande del bloqueo y del inicio; cada una abre su grupo. */
+    private void pxHero(LinearLayout b) {
+        LinearLayout hero = new LinearLayout(this);
+        hero.setGravity(Gravity.CENTER);
+        hero.setPadding(dp(10), dp(16), dp(10), dp(16));
+        int tw = (getResources().getDisplayMetrics().widthPixels - dp(28) - dp(56)) / 2;
+        int th = Math.round(tw * screenH() / (float) screenW());
+        final ImageView lv = new ImageView(this), hv = new ImageView(this);
+        for (ImageView iv : new ImageView[]{lv, hv}) {
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackground(round(0xFF15161A, 22));
+            iv.setClipToOutline(true);
+            iv.setElevation(dp(3));
+        }
+        LinearLayout c1 = new LinearLayout(this), c2 = new LinearLayout(this);
+        c1.setOrientation(LinearLayout.VERTICAL);
+        c2.setOrientation(LinearLayout.VERTICAL);
+        c1.setGravity(Gravity.CENTER_HORIZONTAL);
+        c2.setGravity(Gravity.CENTER_HORIZONTAL);
+        c1.addView(lv, new LinearLayout.LayoutParams(tw, th));
+        c2.addView(hv, new LinearLayout.LayoutParams(tw, th));
+        c1.addView(text("Bloqueo", 13.5f, MUTED, "sans-serif-medium"), lp(-2, -2, 0, 8, 0, 0));
+        c2.addView(text("Inicio", 13.5f, MUTED, "sans-serif-medium"), lp(-2, -2, 0, 8, 0, 0));
+        hero.addView(c1, lp(-2, -2, 0, 0, 14, 0));
+        hero.addView(c2);
+        lv.setOnClickListener(v -> pxJump("g_bloqueo"));
+        hv.setOnClickListener(v -> pxJump("g_inicio"));
+        b.addView(hero);
+        ui.postDelayed(() -> {
+            try {
+                hv.setImageBitmap(previewCached("h", homeStyle(), this::previewHome));
+                lv.setImageBitmap(previewCached("l", prefs.getInt("lockStyle", 0), this::previewLockThumb));
+            } catch (Throwable ignored) {
+            }
+        }, 40);
+    }
+
+    /** Fila de un grupo: ícono de color, título, resumen de lo que tienes puesto y flecha. */
+    private void pxGroupRow(LinearLayout b, int gi) {
+        final String gid = PX_GROUPS[gi];
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(16), dp(14), dp(12), dp(14));
+        r.setTag("grp");
+        int col = PX_GROUP_COLORS[gi];
+        View ic = new View(this);
+        ic.setBackground(new PixelUi.Icon(PX_GROUP_ICONS[gi], glassSettings() ? (col & 0x00FFFFFF) | 0xE6000000 : col, Theme.tone(col, 0f)));
+        r.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.addView(text(PX_GROUP_TITLES[gi], 17, uiFg(), "sans-serif"));
+        String sum = "";
+        try {
+            sum = pxGroupSummary(gid);
+        } catch (Throwable ignored) {
+        }
+        TextView s = text(sum, 13.5f, MUTED, "sans-serif");
+        s.setSingleLine(true);
+        s.setEllipsize(TextUtils.TruncateAt.END);
+        c.addView(s);
+        r.addView(c, lp(0, -2, 16, 0, 8, 0));
+        ((LinearLayout.LayoutParams) c.getLayoutParams()).weight = 1;
+        TextView chev = text("›", 26, MUTED, "sans-serif-light");
+        chev.setGravity(Gravity.CENTER);
+        chev.setIncludeFontPadding(false);
+        r.addView(chev, new LinearLayout.LayoutParams(dp(28), dp(28)));
+        r.setContentDescription(PX_GROUP_TITLES[gi]);
+        r.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            pxToggleGroup(gid, false);
+        });
+        b.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setTag("gap");
+        box.setVisibility(View.GONE);
+        b.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        pxGroupIds.add(gid);
+        pxGroupViews.add(new View[]{r, box, chev});
+        if (gid.equals(pxOpen)) {
+            try {
+                pxFillGroup(gid, box);
+            } catch (Throwable t) {
+                box.removeAllViews();
+            }
+            box.setVisibility(View.VISIBLE);
+            chev.setRotation(90);
+        }
+    }
+
+    /** Esquinas como en Pixel: la lista es una tarjeta, y se abre en dos donde hay un grupo abierto. */
+    private void pxRestyleGroups() {
+        int n = pxGroupViews.size();
+        float big = dp(26), sm = dp(6);
+        int surf = pxSurface();
+        for (int i = 0; i < n; i++) {
+            View r = pxGroupViews.get(i)[0];
+            boolean selfOpen = pxGroupIds.get(i).equals(pxOpen);
+            boolean prevOpen = i > 0 && pxGroupIds.get(i - 1).equals(pxOpen);
+            float top = i == 0 || prevOpen ? big : sm, bot = i == n - 1 || selfOpen ? big : sm;
+            float[] rad = {top, top, top, top, bot, bot, bot, bot};
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(selfOpen ? Theme.tone(cAccent(), 0f) : surf);
+            g.setCornerRadii(rad);
+            if (glassSettings()) g.setStroke(1, Theme.ov(0x1FFFFFFF));
+            r.setBackground(g);
+            GradientDrawable m = new GradientDrawable();
+            m.setColor(0xFFFFFFFF);
+            m.setCornerRadii(rad);
+            r.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Theme.ov(0x22FFFFFF)), null, m));
+            r.setClipToOutline(true);
+            LinearLayout.LayoutParams ll = (LinearLayout.LayoutParams) r.getLayoutParams();
+            ll.topMargin = i == 0 ? 0 : prevOpen ? dp(4) : dp(2);
+            r.setLayoutParams(ll);
+            View box = pxGroupViews.get(i)[1];
+            LinearLayout.LayoutParams bl = (LinearLayout.LayoutParams) box.getLayoutParams();
+            bl.topMargin = dp(10);
+            bl.bottomMargin = dp(6);
+            box.setLayoutParams(bl);
+        }
+    }
+
+    /** Abre (o cierra) un grupo con una animación suave y lo sube hasta arriba. */
+    void pxToggleGroup(String gid, boolean forceOpen) {
+        int idx = pxGroupIds.indexOf(gid);
+        if (idx < 0) return;
+        boolean isOpen = gid.equals(pxOpen);
+        if (isOpen && forceOpen) {
+            pxChaseScroll(idx, true);
+            return;
+        }
+        if (pxOpen != null) {
+            int oi = pxGroupIds.indexOf(pxOpen);
+            if (oi >= 0) pxCollapse(oi);
+        }
+        if (isOpen) {
+            pxOpen = null;
+            pxRestyleGroups();
+            return;
+        }
+        pxOpen = gid;
+        pxRestyleGroups();
+        pxExpand(idx);
+    }
+
+    private void pxExpand(final int i) {
+        final LinearLayout box = (LinearLayout) pxGroupViews.get(i)[1];
+        View chev = pxGroupViews.get(i)[2];
+        if (pxAnims[i] != null) pxAnims[i].cancel();
+        try {
+            pxFillGroup(pxGroupIds.get(i), box);
+        } catch (Throwable t) {
+            box.removeAllViews();
+            TextView err = text("No pude abrir esta parte. Cierra y vuelve a abrir Ajustes.", 14, MUTED, "sans-serif");
+            err.setTag("head");
+            box.addView(err);
+        }
+        box.setVisibility(View.VISIBLE);
+        chev.animate().rotation(90).setDuration((long) (300 * animK())).setInterpolator(PixelUi.EMPH).start();
+        View parent = (View) box.getParent();
+        int w = parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight();
+        if (w <= 0 || animK() <= 0.01f) {
+            box.getLayoutParams().height = -2;
+            box.requestLayout();
+            pxChaseScroll(i, true);
+            return;
+        }
+        box.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        final int h = Math.max(1, box.getMeasuredHeight());
+        box.getLayoutParams().height = 1;
+        box.setAlpha(0f);
+        box.requestLayout();
+        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        va.setDuration((long) (Math.min(520, 300 + h / 12) * animK()));
+        va.setInterpolator(PixelUi.EMPH);
+        va.addUpdateListener(a -> {
+            float f = (float) a.getAnimatedValue();
+            box.getLayoutParams().height = Math.max(1, Math.round(h * f));
+            box.setAlpha(Math.min(1f, f * 1.4f));
+            box.requestLayout();
+            pxChaseScroll(i, false);
+        });
+        va.addListener(new android.animation.AnimatorListenerAdapter() {
+            boolean cancelled;
+
+            @Override
+            public void onAnimationCancel(android.animation.Animator a) {
+                cancelled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(android.animation.Animator a) {
+                box.getLayoutParams().height = -2;
+                box.setAlpha(1f);
+                box.requestLayout();
+                if (!cancelled) box.post(() -> pxChaseScroll(i, true));
+            }
+        });
+        pxAnims[i] = va;
+        va.start();
+    }
+
+    private void pxCollapse(final int i) {
+        final LinearLayout box = (LinearLayout) pxGroupViews.get(i)[1];
+        View chev = pxGroupViews.get(i)[2];
+        if (pxAnims[i] != null) pxAnims[i].cancel();
+        chev.animate().rotation(0).setDuration((long) (260 * animK())).setInterpolator(PixelUi.EMPH).start();
+        final int h = box.getHeight();
+        if (h <= 0 || box.getVisibility() != View.VISIBLE || animK() <= 0.01f) {
+            box.removeAllViews();
+            box.setVisibility(View.GONE);
+            box.getLayoutParams().height = -2;
+            return;
+        }
+        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(1f, 0f);
+        va.setDuration((long) (Math.min(420, 240 + h / 16) * animK()));
+        va.setInterpolator(PixelUi.EMPH);
+        va.addUpdateListener(a -> {
+            float f = (float) a.getAnimatedValue();
+            box.getLayoutParams().height = Math.max(1, Math.round(h * f));
+            box.setAlpha(f);
+            box.requestLayout();
+        });
+        va.addListener(new android.animation.AnimatorListenerAdapter() {
+            boolean cancelled;
+
+            @Override
+            public void onAnimationCancel(android.animation.Animator a) {
+                cancelled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(android.animation.Animator a) {
+                if (cancelled) return;
+                box.removeAllViews();   // suelta la memoria del grupo cerrado
+                box.setVisibility(View.GONE);
+                box.getLayoutParams().height = -2;
+                box.setAlpha(1f);
+            }
+        });
+        pxAnims[i] = va;
+        va.start();
+    }
+
+    /** Lleva la fila del grupo hacia arriba; durante la animación la va siguiendo poco a poco. */
+    private void pxChaseScroll(int i, boolean exact) {
+        if (setScroll == null || i < 0 || i >= pxGroupViews.size()) return;
+        View r = pxGroupViews.get(i)[0];
+        int y = 0;
+        for (View v = r; v != null && v != setScroll; v = v.getParent() instanceof View ? (View) v.getParent() : null) y += v.getTop();
+        int target = Math.max(0, y - insetTop() - dp(64));
+        int cur = setScroll.getScrollY();
+        if (exact) setScroll.smoothScrollTo(0, target);
+        else setScroll.scrollTo(0, cur + Math.round((target - cur) * 0.22f));
     }
 
     /** Fila de categoría: círculo de color con símbolo, título y resumen; abre su página. */
@@ -8256,12 +8629,12 @@ public class MainActivity extends Activity implements Hub.Listener {
                 i++;
                 continue;
             }
-            if ("gap".equals(v.getTag()) || "foot".equals(v.getTag())) {
+            if (pxSkip(v)) {
                 i++;
                 continue;
             }
             int j = i;
-            while (j < n && !isPxHeader(box.getChildAt(j)) && !"gap".equals(box.getChildAt(j).getTag()) && !"foot".equals(box.getChildAt(j).getTag())) j++;
+            while (j < n && !isPxHeader(box.getChildAt(j)) && !pxSkip(box.getChildAt(j))) j++;
             for (int k = i; k < j; k++) {
                 View r = box.getChildAt(k);
                 float big = dp(26), sm = dp(6);
@@ -8296,6 +8669,11 @@ public class MainActivity extends Activity implements Hub.Listener {
         }
     }
 
+    private static boolean pxSkip(View v) {
+        Object t = v.getTag();
+        return "gap".equals(t) || "foot".equals(t) || "grp".equals(t) || v.getVisibility() == View.GONE;
+    }
+
     private static boolean isPxHeader(View v) {
         if (!(v instanceof TextView) || v.hasOnClickListeners()) return false;
         Object t = v.getTag();
@@ -8323,17 +8701,18 @@ public class MainActivity extends Activity implements Hub.Listener {
     // ───────── buscador (índice fijo: no arma páginas por dentro, así no gasta memoria) ─────────
 
     static final String[][] PX_INDEX = {
-            {"fondo pantalla wallpaper imagen foto", "Fondo de pantalla", "estilo"},
-            {"color colores acento tono material you paleta", "Colores del sistema", "estilo"},
-            {"iconos con tema monocromo themed", "Íconos con tema", "estilo"},
-            {"forma iconos estilo acabado tamaño nombres estudio", "Estilo y forma de los íconos", "estilo"},
+            {"fondo pantalla wallpaper imagen foto", "Fondo de pantalla", "esencial"},
+            {"color colores acento tono material you paleta", "Colores", "esencial"},
+            {"iconos con tema monocromo themed", "Íconos con tema", "apps"},
+            {"forma iconos estilo acabado tamaño nombres estudio", "Estilo y forma de los íconos", "apps"},
             {"skin estilo inicio pantalla principal diseño tema", "Estilo del inicio (skins)", "inicio"},
             {"widgets widget clima tiempo", "Widgets y clima", "inicio"},
             {"accesos barra dock apps favoritas nombre", "Accesos y nombre de la barra", "inicio"},
             {"cristal widgets iphone ios glass personalizable", "Inicio Cristal y sus widgets", "glass"},
             {"glass vidrio liquido transparente esmerilado desenfoque ios 27", "Modo Glass", "glass"},
             {"iconos de colores cristal ios", "Íconos Cristal iOS de colores", "glass"},
-            {"cajon apps rueda lista menu", "Pantalla de apps", "apps"},
+            {"cajon apps rueda lista menu circular cursiva", "Menú de apps", "esencial"},
+            {"esfera panal circular tamaño", "Menú circular: forma y tamaño", "apps"},
             {"bloqueo lockscreen pantalla de bloqueo estilos", "Pantalla de bloqueo", "bloqueo"},
             {"siempre visible aod always on", "Siempre visible (AOD)", "bloqueo"},
             {"huella desbloqueo guia", "Guía de desbloqueo", "bloqueo"},
@@ -8351,7 +8730,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             {"abrir app fuego desintegrar zoom", "Animación al abrir apps", "anim"},
             {"luz borde celestial notificacion", "Luz en el borde", "anim"},
             {"velocidad transiciones rapidas suaves", "Velocidad de las transiciones", "anim"},
-            {"presentacion logo inicio splash", "Presentación al abrir", "acerca"},
+            {"presentacion logo inicio splash", "Presentación al abrir", "anim"},
             {"facil letra grande texto tamaño accesibilidad abuelo", "Modo fácil y tamaño de letra", "facil"},
             {"niños niño control parental candado desinstalar", "Modo niños", "facil"},
             {"bateria ahorro consumo energia", "Ahorro de batería", "bateria"},
@@ -8360,7 +8739,10 @@ public class MainActivity extends Activity implements Hub.Listener {
             {"predeterminado inicio launcher", "Usar Aura como inicio", "sistema"},
             {"datos corte dia", "Día de corte de tus datos", "sistema"},
             {"dock restablecer", "Restablecer dock", "sistema"},
-            {"version acerca logo", "Acerca de Aura", "acerca"},
+            {"version acerca logo actualizacion", "Acerca de Aura", "acerca"},
+            {"nombre tu nombre saludo", "Tu nombre", "esencial"},
+            {"modo claro oscuro tema interfaz noche", "Modo claro u oscuro", "esencial"},
+            {"isla forma circulo muesca gota pildora tamaño", "Forma y tamaño de la isla", "isla"},
     };
 
     private void pxSearch(final LinearLayout b) {
@@ -8388,8 +8770,14 @@ public class MainActivity extends Activity implements Hub.Listener {
                 r.setOrientation(LinearLayout.VERTICAL);
                 r.setPadding(dp(18), dp(14), dp(16), dp(14));
                 r.addView(text(e[1], 16.5f, uiFg(), "sans-serif"));
-                r.addView(text("Ajustes › " + pxTitle(id), 13.5f, MUTED, "sans-serif"));
-                r.setOnClickListener(v -> pxPush(id, true));
+                r.addView(text("Ajustes › " + pxGroupTitle(id), 13.5f, MUTED, "sans-serif"));
+                r.setOnClickListener(v -> {
+                    hideKeyboard();
+                    pxOpen = pxGroupOf(id);
+                    pxPop();
+                    final String g = pxOpen;
+                    ui.postDelayed(() -> pxJump(g == null ? "esencial" : g), 420);
+                });
                 res.addView(r);
                 shown++;
             }
@@ -8424,74 +8812,6 @@ public class MainActivity extends Activity implements Hub.Listener {
     static String norm(String s) {
         String n = java.text.Normalizer.normalize(s.toLowerCase(ES), java.text.Normalizer.Form.NFD);
         return n.replaceAll("\\p{M}", "");
-    }
-
-    // ───────── Fondo y estilo ─────────
-
-    private void pxStylePage(LinearLayout b) {
-        // vista previa grande del inicio y el bloqueo, como en "Fondo y estilo" de Pixel
-        LinearLayout hero = new LinearLayout(this);
-        hero.setGravity(Gravity.CENTER);
-        hero.setPadding(dp(10), dp(16), dp(10), dp(16));
-        int tw = (getResources().getDisplayMetrics().widthPixels - dp(28) - dp(56)) / 2;
-        int th = Math.round(tw * screenH() / (float) screenW());
-        final ImageView lv = new ImageView(this), hv = new ImageView(this);
-        for (ImageView iv : new ImageView[]{lv, hv}) {
-            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            iv.setBackground(round(0xFF15161A, 22));
-            iv.setClipToOutline(true);
-            iv.setElevation(dp(3));
-        }
-        LinearLayout c1 = new LinearLayout(this), c2 = new LinearLayout(this);
-        c1.setOrientation(LinearLayout.VERTICAL);
-        c2.setOrientation(LinearLayout.VERTICAL);
-        c1.setGravity(Gravity.CENTER_HORIZONTAL);
-        c2.setGravity(Gravity.CENTER_HORIZONTAL);
-        c1.addView(lv, new LinearLayout.LayoutParams(tw, th));
-        c2.addView(hv, new LinearLayout.LayoutParams(tw, th));
-        c1.addView(text("Bloqueo", 13.5f, MUTED, "sans-serif-medium"), lp(-2, -2, 0, 8, 0, 0));
-        c2.addView(text("Inicio", 13.5f, MUTED, "sans-serif-medium"), lp(-2, -2, 0, 8, 0, 0));
-        hero.addView(c1, lp(-2, -2, 0, 0, 14, 0));
-        hero.addView(c2);
-        lv.setOnClickListener(v -> pxJump("bloqueo"));
-        hv.setOnClickListener(v -> pxJump("inicio"));
-        b.addView(hero);
-        pxHead(b, "Modo de la interfaz");
-        b.addView(themePicker());
-        ui.postDelayed(() -> {
-            try {
-                hv.setImageBitmap(previewCached("h", homeStyle(), this::previewHome));
-                lv.setImageBitmap(previewCached("l", prefs.getInt("lockStyle", 0), this::previewLockThumb));
-            } catch (Throwable ignored) {
-            }
-        }, 40);
-        if (panelOn() && HomeStylesView.takesPhoto(homeStyle())) {
-            boolean mine = Bg.hasUser("s" + homeStyle());
-            srow(b, "Foto de fondo del estilo", mine ? "Tu foto · toca para cambiarla" : "Pon una foto tuya", this::pickStylePhoto);
-            if (mine) srow(b, "Volver a la imagen original", "", this::removeStylePhoto);
-        }
-        srow(b, "Fondo de pantalla del sistema", "Galería o fondos de Samsung", () -> safeStart(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Fondo de pantalla")));
-        pxHead(b, "Colores");
-        b.addView(pxPalette());
-        TextView cap = text("Aplica el color a los botones, la isla y los acentos del estilo que estás usando.", 12, FAINT, "sans-serif");
-        b.addView(cap);
-        pxHead(b, "Íconos");
-        tog(b, "Íconos con tema", "Todos del mismo tono, como en Pixel", IconCache.style == IconCache.ST_MONO, () -> {
-            if (IconCache.style == IconCache.ST_MONO) applyIconStyle(prefs.getInt("iconStyleThemed", IconCache.ST_LIQUID));
-            else {
-                prefs.edit().putInt("iconStyleThemed", IconCache.style).apply();
-                applyIconStyle(IconCache.ST_MONO);
-            }
-        });
-        TextView ih = text("Acabado de los íconos", 13, MUTED, "sans-serif-medium");
-        ih.setTag("srch:acabado iconos");
-        b.addView(ih);
-        b.addView(iconGallery());
-        srow(b, "Forma, tamaño y nombres", "Estudio de íconos", () -> {
-            closeSettingsSheet();
-            ui.postDelayed(this::showIconStudio, 260);
-        });
-        srow(b, "Colores avanzados", "Fondo, barra y texto del panel", this::showColors);
     }
 
     static final int[] PX_PALETTE = {0xFFDDB8FF, 0xFFA8C7FA, 0xFF9EE7FF, 0xFF8FE3C7, 0xFFC6EE8F, 0xFFFFE08A, 0xFFFFB68A, 0xFFFFB1C8, 0xFFE8E8EC};
@@ -8712,6 +9032,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             final int k = i;
             TextView ch = text("", 13.5f, uiFg(), "sans-serif-medium");
             ch.setTag(sn[i]);
+            ch.setSingleLine(true);
             ch.setPadding(dp(13), dp(8), dp(13), dp(8));
             ch.setOnClickListener(v -> {
                 for (int j = 0; j < scs.size(); j++) paintChip(scs.get(j), j == k, chOn, chTx);
@@ -8721,7 +9042,12 @@ public class MainActivity extends Activity implements Hub.Listener {
             st.addView(ch, lp(-2, -2, 3, 0, 3, 0));
             scs.add(ch);
         }
-        b.addView(st, lp(-1, -2, 0, 0, 0, 6));
+        HorizontalScrollView sth = new HorizontalScrollView(this);
+        sth.setHorizontalScrollBarEnabled(false);
+        sth.setFillViewport(true);
+        sth.setTag("gap");
+        sth.addView(st, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL));
+        b.addView(sth, lp(-1, -2, 0, 0, 0, 6));
         demo.post(() -> demo.showDemo(1));
         TextView tip = text("Así se ve en tu pantalla. Con música se alarga, en llamada se hace más grande y al tocarla se abre con el tiempo de la llamada. Al volver al inicio te saluda.", 12.5f, MUTED, "sans-serif");
         tip.setTag("gap");
@@ -8812,8 +9138,6 @@ public class MainActivity extends Activity implements Hub.Listener {
         fillSection(5, b);
         tog(b, "Abrir la música al conectar audífonos", "Bluetooth o con cable", prefs.getBoolean("autoMusic", true), () ->
                 prefs.edit().putBoolean("autoMusic", !prefs.getBoolean("autoMusic", true)).apply());
-        tog(b, "Controles en el bloqueo", "Isla con carátula, anterior, pausa y siguiente", prefs.getBoolean("lockIsland", true), () ->
-                prefs.edit().putBoolean("lockIsland", !prefs.getBoolean("lockIsland", true)).apply());
         AppInfo a = mp == null ? null : byPkg(mp);
         if (a != null) srow(b, "Abrir " + a.label, "", this::openMusicApp);
     }
@@ -8923,23 +9247,47 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     // ───────── Batería y rendimiento ─────────
 
-    private void pxBatteryPage(LinearLayout b) {
+    /** Memoria real de Aura (PSS): {total, java, nativa/imágenes, gráficos} en MB. */
+    long[] auraMemory() {
+        try {
+            android.os.Debug.MemoryInfo mi = new android.os.Debug.MemoryInfo();
+            android.os.Debug.getMemoryInfo(mi);
+            long tot = mi.getTotalPss() / 1024;
+            long jav = parseMem(mi.getMemoryStat("summary.java-heap")), nat = parseMem(mi.getMemoryStat("summary.native-heap")), gfx = parseMem(mi.getMemoryStat("summary.graphics"));
+            if (tot > 0) return new long[]{tot, jav, nat, gfx};
+        } catch (Throwable ignored) {
+        }
         Runtime rt = Runtime.getRuntime();
-        long used = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
-        long nat = android.os.Debug.getNativeHeapAllocatedSize() / (1024 * 1024);
+        long jav = (rt.totalMemory() - rt.freeMemory()) >> 20, nat = android.os.Debug.getNativeHeapAllocatedSize() >> 20;
+        return new long[]{jav + nat, jav, nat, 0};
+    }
+
+    private static long parseMem(String kb) {
+        try {
+            return kb == null ? 0 : Long.parseLong(kb.trim()) / 1024;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void pxBatteryPage(LinearLayout b) {
+        final Runtime rt = Runtime.getRuntime();
+        long[] m = auraMemory();
         LinearLayout st = new LinearLayout(this);
         st.setOrientation(LinearLayout.VERTICAL);
-        st.addView(text((used + nat) + " MB", 34, uiFg(), "sans-serif-light"));
-        st.addView(text("Memoria que usa Aura ahora (Java " + used + " MB · imágenes " + nat + " MB)", 13.5f, MUTED, "sans-serif"));
+        st.addView(text(m[0] + " MB", 34, uiFg(), "sans-serif-light"));
+        String det = "Memoria que usa Aura ahora";
+        if (m[1] > 0 || m[2] > 0) det += " (código " + m[1] + " MB · imágenes " + m[2] + " MB" + (m[3] > 0 ? " · pantalla " + m[3] + " MB" : "") + ")";
+        st.addView(text(det, 13.5f, MUTED, "sans-serif"));
         b.addView(st);
         srow(b, "Liberar memoria ahora", "Suelta imágenes y vistas previas guardadas", () -> {
-            long before = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024) + android.os.Debug.getNativeHeapAllocatedSize() / (1024 * 1024);
-            prevCache.clear();
+            final long before = auraMemory()[0];
+            prevCache.evictAll();
             Bg.trimTo(0);
             IconCache.trim();
             System.gc();
             ui.postDelayed(() -> {
-                long after = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024) + android.os.Debug.getNativeHeapAllocatedSize() / (1024 * 1024);
+                long after = auraMemory()[0];
                 toast("Listo: " + Math.max(0, before - after) + " MB liberados");
                 refreshSettings();
             }, 400);
@@ -8991,19 +9339,22 @@ public class MainActivity extends Activity implements Hub.Listener {
             closeSettingsSheet();
             ui.postDelayed(this::showSplash, 320);
         });
-        tog(b, "Presentación al abrir Aura", "", prefs.getBoolean("splashOn", false), () ->
-                prefs.edit().putBoolean("splashOn", !prefs.getBoolean("splashOn", false)).apply());
     }
 
     // ── vistas previas en caché (la página entera se redibuja sin volver a pintar todo) ──
     static int prevEpoch;
-    private final java.util.HashMap<String, Bitmap> prevCache = new java.util.HashMap<>();
+    /** Vistas previas de Ajustes: máximo 10 MB; se sueltan al cerrar Ajustes. */
+    private final android.util.LruCache<String, Bitmap> prevCache = new android.util.LruCache<String, Bitmap>(10 * 1024) {
+        @Override
+        protected int sizeOf(String k, Bitmap b) {
+            return Math.max(1, b.getByteCount() / 1024);
+        }
+    };
 
     Bitmap previewCached(String kind, int st, java.util.function.IntFunction<Bitmap> render) {
         String k = kind + st + "|" + prevEpoch + "|" + (System.currentTimeMillis() / 300_000L);
         Bitmap b = prevCache.get(k);
         if (b == null || b.isRecycled()) {
-            if (prevCache.size() > 60) prevCache.clear();
             b = render.apply(st);
             if (b != null) prevCache.put(k, b);
         }
@@ -9189,14 +9540,18 @@ public class MainActivity extends Activity implements Hub.Listener {
                     if (mine) srow(box, "Quitar mi foto", "Vuelve a la imagen original", this::removeStylePhoto);
                 }
                 if (panelOn() && homeStyle() == 46) glassEditor(box);
-                TextView chd = text("Color", 13, MUTED, "sans-serif-medium");
-                chd.setTag("srch:color acento colores tono");
-                box.addView(chd, lp(-2, -2, 0, 14, 0, 4));
-                secColors(box);
+                if (panelOn() && homeStyle() != 0 && prefs.contains("sa" + homeStyle())) {
+                    final int cs = homeStyle();
+                    srow(box, "Volver al color original del estilo", "El color lo eliges arriba, en Apariencia", () -> {
+                        prefs.edit().remove("sa" + cs).apply();
+                        prevEpoch++;
+                        refreshStyled();
+                        refreshSettings();
+                    });
+                }
                 box.addView(text("Accesos de la barra", 13, MUTED, "sans-serif-medium"), lp(-2, -2, 0, 14, 0, 4));
                 secSlots(box);
                 divider(box);
-                editRow(box, "Tu nombre (así te llama Auri)", "panelName", "", false, this::refreshPanel);
                 tog(box, "Inicio completo", "Mascota y widgets; apagado = tu boceto", !sketchHome(), () -> {
                     prefs.edit().putBoolean("sketchHome", !sketchHome()).apply();
                     applyHomeLayout();
@@ -9213,7 +9568,6 @@ public class MainActivity extends Activity implements Hub.Listener {
                         refreshPanel();
                     } else enableWeather();
                 });
-                srow(box, "Fondo de pantalla", "", () -> safeStart(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Fondo de pantalla")));
                 srow(box, "Colores avanzados", "Acento, fondo, barra y texto", this::showColors);
                 break;
             case 1: // Apps e íconos
@@ -9277,7 +9631,6 @@ public class MainActivity extends Activity implements Hub.Listener {
                         prefs.edit().putBoolean("curious", !prefs.getBoolean("curious", true)).apply());
                 srow(box, "Contactos importantes", prefs.getString("vip", "").isEmpty() ? "Ninguno" : prefs.getString("vip", ""),
                         () -> askText("Nombres como aparecen en WhatsApp, separados por coma. Cuando te escriban, tu mascota se pone feliz.", "vip", "Mamá, Laura, Andrés"));
-                editRow(box, "Tu nombre (así te llama Auri)", "name", "", false, null);
                 break;
             }
             case 5: // Música

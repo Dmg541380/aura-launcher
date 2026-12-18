@@ -10,8 +10,8 @@ android {
         applicationId "com.aura.launcher"
         minSdk 29
         targetSdk 34
-        versionCode 8
-        versionName "5.4"
+        versionCode 9
+        versionName "5.5"
     }
 
     buildTypes {

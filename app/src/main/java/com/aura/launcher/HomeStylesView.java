@@ -247,6 +247,67 @@ public class HomeStylesView extends View {
         invalidate();
     }
 
+
+    // ── textos dibujados: Auri no se para donde taparía letras ──
+    static HomeStylesView drawing;
+    private final List<RectF> textBoxes = new ArrayList<>();
+    private int textN;
+    private final Matrix baseInv = new Matrix(), curM = new Matrix();
+
+    /** Dibuja un texto y anota su caja para que Auri no se pare encima de él. */
+    static void dt(Canvas c, String s, float x, float y, Paint tp) {
+        c.drawText(s, x, y, tp);
+        HomeStylesView v = drawing;
+        if (v != null && s != null && !s.isEmpty()) v.noteText(c, s, x, y, tp);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void noteText(Canvas c, String s, float x, float y, Paint tp) {
+        float w = tp.measureText(s);
+        Paint.Align a = tp.getTextAlign();
+        float l = a == Paint.Align.CENTER ? x - w / 2f : a == Paint.Align.RIGHT ? x - w : x;
+        RectF r;
+        if (textN < textBoxes.size()) r = textBoxes.get(textN);
+        else {
+            r = new RectF();
+            textBoxes.add(r);
+        }
+        textN++;
+        r.set(l, y + tp.ascent(), l + w, y + tp.descent());
+        c.getMatrix(curM);
+        curM.postConcat(baseInv);
+        curM.mapRect(r);
+    }
+
+    /** Quita de los pisos de Auri los tramos donde su cuerpo taparía un texto. */
+    private void pruneFloors() {
+        if (floors.isEmpty() || textN == 0) return;
+        float zone = d * 58, pad = d * 4, minW = d * 64;
+        List<RectF> out = new ArrayList<>();
+        List<float[]> segs = new ArrayList<>();
+        for (RectF f : floors) {
+            segs.clear();
+            segs.add(new float[]{f.left, f.right});
+            for (int i = 0; i < textN; i++) {
+                RectF t = textBoxes.get(i);
+                if (t.bottom <= f.top - zone || t.top >= f.top - d * 2) continue;
+                float cl = t.left - pad, cr = t.right + pad;
+                for (int k = segs.size() - 1; k >= 0; k--) {
+                    float[] sg = segs.get(k);
+                    if (cr <= sg[0] || cl >= sg[1]) continue;
+                    segs.remove(k);
+                    if (cl - sg[0] >= minW) segs.add(new float[]{sg[0], cl});
+                    if (sg[1] - cr >= minW) segs.add(new float[]{cr, sg[1]});
+                }
+                if (segs.isEmpty()) break;
+            }
+            for (float[] sg : segs) out.add(new RectF(sg[0], f.top, sg[1], f.bottom));
+        }
+        if (out.isEmpty()) return; // sin un sitio libre, Auri conserva sus pisos de siempre
+        floors.clear();
+        floors.addAll(out);
+    }
+
     public List<RectF> floorRects() {
         return floors;
     }
@@ -285,7 +346,7 @@ public class HomeStylesView extends View {
         tp.setColor(col);
         tp.setTextAlign(al);
         tp.setLetterSpacing(sp);
-        c.drawText(s, x, y, tp);
+        dt(c, s, x, y, tp);
     }
 
     private float tw(String s, float sz, Typeface tf, float sp) {
@@ -562,6 +623,10 @@ public class HomeStylesView extends View {
         regR.clear();
         regA.clear();
         floors.clear();
+        textN = 0;
+        c.getMatrix(curM);
+        curM.invert(baseInv);
+        drawing = this;
         zs = 1f;
         // las carátulas nuevas copian widgets pequeños: permiten letra algo menor para que nada se monte
         minSp = style >= 30 || style == 11 ? 7.5f : 10.5f;
@@ -645,6 +710,8 @@ public class HomeStylesView extends View {
             default:
                 drawBubbles(c);
         }
+        drawing = null;
+        pruneFloors();
         if (data.playing && isShown()) postInvalidateDelayed(500);
     }
 
@@ -1285,7 +1352,7 @@ public class HomeStylesView extends View {
             tp.setTextAlign(Paint.Align.CENTER);
             tp.setLetterSpacing(0.01f);
             tp.setColor(0xFFE9EEFB);
-            c.drawText(ln[k], X(0.74f), Y(ly[k]), tp);
+            dt(c, ln[k], X(0.74f), Y(ly[k]), tp);
             tp.setStyle(Paint.Style.FILL);
             tx(c, ln[k], 0.74f, ly[k], fs, bub, navy, Paint.Align.CENTER, 0.01f);
         }
@@ -1507,7 +1574,7 @@ public class HomeStylesView extends View {
         tp.setStyle(Paint.Style.STROKE);
         tp.setStrokeWidth(width);
         tp.setStrokeJoin(Paint.Join.ROUND);
-        c.drawText(s, fx0 * W, fy0 * H, tp);
+        dt(c, s, fx0 * W, fy0 * H, tp);
         tp.setStyle(Paint.Style.FILL);
     }
 
@@ -1588,7 +1655,7 @@ public class HomeStylesView extends View {
         tp.setTextAlign(Paint.Align.CENTER);
         tp.setLetterSpacing(0);
         tp.setColor(fg);
-        c.drawText(in.toUpperCase(), cx, cy + rad * 0.28f, tp);
+        dt(c, in.toUpperCase(), cx, cy + rad * 0.28f, tp);
     }
 
     private String firstName() {
@@ -2628,7 +2695,7 @@ public class HomeStylesView extends View {
         tp.setLetterSpacing(0);
         float w0 = tp.measureText(mo);
         tp.setLetterSpacing(Math.max(0, (Y(0.87f) - w0) / (mo.length() * tp.getTextSize())));
-        c.drawText(mo, X(0.12f), Y(0.95f), tp);
+        dt(c, mo, X(0.12f), Y(0.95f), tp);
         c.restore();
         c.save();
         c.rotate(-90, X(0.36f), Y(0.83f));
@@ -2641,7 +2708,7 @@ public class HomeStylesView extends View {
             bw0 = tp.measureText(big);
         }
         tp.setLetterSpacing(Math.max(0, (Y(0.74f) - bw0) / (big.length() * tp.getTextSize())));
-        c.drawText(big, X(0.36f), Y(0.83f), tp);
+        dt(c, big, X(0.36f), Y(0.83f), tp);
 
         c.restore();
         regF(0f, 0.05f, 0.46f, 0.97f, A_CAL);
@@ -3095,7 +3162,7 @@ public class HomeStylesView extends View {
         tp.setColor(col);
         tp.setTextAlign(al);
         tp.setLetterSpacing(sp);
-        c.drawText(s, fx * W, fy * H, tp);
+        dt(c, s, fx * W, fy * H, tp);
     }
 
     private float txW(String s, float fsz, Typeface tf, float sp) {
@@ -4068,9 +4135,9 @@ public class HomeStylesView extends View {
             }
             slotReg(5 + k, bdy.centerX(), bdy.centerY(), S(0.06f));
         }
-        // bloque del clima (inclinado como en la referencia)
+        // bloque del clima (derecho, para que los textos se lean sin torcerse)
         c.save();
-        c.rotate(-6.5f, X(0.5f), Y(0.68f));
+        // sin inclinación
         String wd = data.weekdayShort.replace(".", "");
         fx(c, wd, 0.195f, 0.6125f, 0.105f, "poppins_800", 0xFF111111, Paint.Align.LEFT, -0.01f);
         String dl = "Hoy es " + data.day + " de " + data.monthName.toLowerCase() + " de " + data.year;
@@ -4660,28 +4727,28 @@ public class HomeStylesView extends View {
         regF(0, 0.865f, 0.19f, 1f, A_BATT);
         // encabezado sobre la foto
         String dl = data.weekday + ", " + data.day + " de " + data.monthName.toLowerCase();
-        fx(c, ffit(dl, 0.03f, "ubuntu_400", 0, 0.5f), 0.758f, 0.047f, 0.03f, "ubuntu_400", red, Paint.Align.RIGHT, 0);
+        fx(c, ffit(dl, 0.03f, "ubuntu_400", 0, 0.5f), 0.758f, 0.072f, 0.03f, "ubuntu_400", red, Paint.Align.RIGHT, 0);
         String wl = data.hasWeather ? data.weatherDesc.toLowerCase() + ", " + data.temp + "°C" : "toca para ver el clima";
-        fx(c, ffit(wl, 0.03f, "ubuntu_400", 0, 0.5f), 0.758f, 0.065f, 0.03f, "ubuntu_400", red, Paint.Align.RIGHT, 0);
-        regF(0.25f, 0.025f, 0.76f, 0.075f, A_WEATHER);
+        fx(c, ffit(wl, 0.03f, "ubuntu_400", 0, 0.5f), 0.758f, 0.09f, 0.03f, "ubuntu_400", red, Paint.Align.RIGHT, 0);
+        regF(0.25f, 0.05f, 0.76f, 0.1f, A_WEATHER);
         String hm = hhmm();
-        fx(c, hm, 0.77f, 0.071f, fshrink(hm, 0.088f, "ubuntu_300", 0, 0.2f), "ubuntu_300", red, Paint.Align.LEFT, 0);
-        regF(0.76f, 0.02f, 1f, 0.08f, A_CLOCK);
-        fx(c, "Alarma", 0.84f, 0.106f, 0.029f, "ubuntu_400", wht, Paint.Align.RIGHT, 0);
-        fx(c, data.alarm == null ? "Sin alarma" : data.alarm, 0.84f, 0.124f, 0.029f, "ubuntu_400", wht, Paint.Align.RIGHT, 0);
-        float ax = X(0.91f), ay = Y(0.115f);
+        fx(c, hm, 0.77f, 0.096f, fshrink(hm, 0.088f, "ubuntu_300", 0, 0.2f), "ubuntu_300", red, Paint.Align.LEFT, 0);
+        regF(0.76f, 0.045f, 1f, 0.105f, A_CLOCK);
+        fx(c, "Alarma", 0.84f, 0.128f, 0.029f, "ubuntu_400", wht, Paint.Align.RIGHT, 0);
+        fx(c, data.alarm == null ? "Sin alarma" : data.alarm, 0.84f, 0.146f, 0.029f, "ubuntu_400", wht, Paint.Align.RIGHT, 0);
+        float ax = X(0.91f), ay = Y(0.137f);
         st(red, S(0.006f));
         c.drawCircle(ax, ay, S(0.03f), st);
         c.drawLine(ax, ay, ax, ay - S(0.015f), st);
         c.drawLine(ax, ay, ax + S(0.011f), ay + S(0.004f), st);
-        regF(0.5f, 0.085f, 1f, 0.135f, A_CLOCK);
+        regF(0.5f, 0.107f, 1f, 0.157f, A_CLOCK);
         String src = nT(0) == null ? "Avisos" : data.nApp[0];
-        fx(c, ffit(src, 0.031f, "ubuntu_400", 0, 0.5f), 0.94f, 0.162f, 0.031f, "ubuntu_400", wht, Paint.Align.RIGHT, 0);
+        fx(c, ffit(src, 0.031f, "ubuntu_400", 0, 0.5f), 0.94f, 0.18f, 0.031f, "ubuntu_400", wht, Paint.Align.RIGHT, 0);
         String body = nT(0) == null ? "No tienes avisos nuevos. Todo al día." : nT(0) + ": " + nX(0);
-        String[] ln = wrap(body, 0.022f, "ubuntu_400", 0.6f, 3);
-        for (int k = 0; k < ln.length; k++) fx(c, ln[k], 0.94f, 0.183f + k * 0.0165f, 0.022f, "ubuntu_400", wht, Paint.Align.RIGHT, 0);
-        if (nT(0) != null) fx(c, ago(0), 0.94f, 0.183f + ln.length * 0.0165f, 0.02f, "ubuntu_400", wht, Paint.Align.RIGHT, 0);
-        regF(0.25f, 0.14f, 1f, 0.24f, A_FEED);
+        String[] ln = wrap(body, 0.022f, "ubuntu_400", 0.6f, 2);
+        for (int k = 0; k < ln.length; k++) fx(c, ln[k], 0.94f, 0.199f + k * 0.0165f, 0.022f, "ubuntu_400", wht, Paint.Align.RIGHT, 0);
+        if (nT(0) != null) fx(c, ago(0), 0.94f, 0.199f + ln.length * 0.0165f, 0.02f, "ubuntu_400", wht, Paint.Align.RIGHT, 0);
+        regF(0.25f, 0.16f, 1f, 0.25f, A_FEED);
         chev(c, X(0.84f), Y(0.27f), S(0.014f), red, false);
         chev(c, X(0.9f), Y(0.27f), S(0.014f), wht, true);
         regF(0.8f, 0.25f, 0.95f, 0.29f, A_FEED);
@@ -5359,7 +5426,7 @@ public class HomeStylesView extends View {
             sb.append(".");
         } else sb.append("es ").append(data.weekday.toLowerCase()).append(" ").append(data.day).append(" de ").append(data.monthName.toLowerCase()).append(".");
         sb.append(" Tienes ").append(data.notifs).append(data.notifs == 1 ? " aviso" : " avisos").append(" y la batería va en ").append(data.batt).append("%.");
-        String[] pl = wrap(sb.toString(), 0.026f, "quicksand_600", 0.75f, 4);
+        String[] pl = wrap(sb.toString(), 0.026f, "quicksand_600", 0.56f, 5);
         for (int k = 0; k < pl.length; k++) fx(c, pl[k], 0.09f, 0.238f + k * 0.0182f, 0.026f, "quicksand_600", 0xFFD6D8DA, Paint.Align.LEFT, 0);
         regF(0.05f, 0.22f, 0.9f, 0.3f, A_WEATHER);
         RectF pill = new RectF(X(0.09f), Y(0.33f), X(0.35f), Y(0.367f));

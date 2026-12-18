@@ -703,6 +703,20 @@ public class LockStylesView extends View {
         hint(c, 0xFFFFFFFF);
     }
 
+    /** Borde izquierdo de la curva blanca del estilo 3 a la altura y. */
+    private float curveLeft(float y) {
+        float bx = W * 0.4f;
+        for (int i = 0; i <= 80; i++) {
+            float t = i / 80f, u = 1 - t;
+            float py = u * u * u * H * 0.80f + 3 * u * u * t * H * 0.74f + 3 * u * t * t * H * 0.36f;
+            if (py <= y) {
+                bx = u * u * u * W + 3 * u * u * t * W * 0.3f + t * t * t * W * 0.40f;
+                break;
+            }
+        }
+        return bx;
+    }
+
     // 3 · Curva 3·1
     private void curve(Canvas c) {
         c.drawColor(0xFF000000);
@@ -741,6 +755,8 @@ public class LockStylesView extends View {
         t(c, "TEMPERATURA " + weather(), x, ty + dp(12), 8, bold, sub, Paint.Align.LEFT, 0.04f);
         t(c, data.weekday.toUpperCase(), x, ty + dp(36), 16, bold, ink, Paint.Align.LEFT, 0.02f);
         float my = base + dp(58);
+        // la curva blanca se corre a la derecha al bajar: el bloque inferior empieza dentro de ella
+        x = Math.max(x, curveLeft(my + dp(32)) + dp(16));
         t(c, data.monthName.toUpperCase(), x, my, 15, bold, ink, Paint.Align.LEFT, 0.02f);
         t(c, "HORA " + time() + (data.h24 ? "" : " " + ampm().toUpperCase()), x, my + dp(16), 8, bold, sub, Paint.Align.LEFT, 0.04f);
         t(c, data.name, x, my + dp(28), 8, bold, sub, Paint.Align.LEFT, 0.04f);
@@ -836,11 +852,11 @@ public class LockStylesView extends View {
         t(c, data.monthName.toUpperCase(), W * 0.47f, H * 0.52f, 13, reg, 0xFF555555, Paint.Align.CENTER, 0.55f);
         t(c, data.weekday.toUpperCase(), W * 0.47f, H * 0.555f, 13, reg, 0xFF555555, Paint.Align.CENTER, 0.55f);
         float y = H * 0.595f;
-        t(c, time(), W * 0.36f, y, 15, reg, data.accent, Paint.Align.CENTER, 0.35f);
+        t(c, time(), W * 0.47f - dp(18), y, 15, reg, data.accent, Paint.Align.RIGHT, 0.35f);
         p.setColor(0xFF4A4A4A);
         c.drawCircle(W * 0.47f, y - dp(6), dp(9), p);
         c.drawCircle(W * 0.47f + dp(8), y - dp(9), dp(7), p);
-        t(c, data.batt + "%", W * 0.6f, y, 15, reg, data.accent, Paint.Align.CENTER, 0.35f);
+        t(c, data.batt + "%", W * 0.47f + dp(24), y, 15, reg, data.accent, Paint.Align.LEFT, 0.35f);
         hint(c, data.accent);
     }
 

@@ -169,7 +169,7 @@ final class NewFaces {
                 s = el.toString();
             }
         }
-        c.drawText(s, x, y, tp);
+        HomeStylesView.dt(c, s, x, y, tp);
         return w;
     }
 
@@ -1243,12 +1243,12 @@ final class NewFaces {
             boolean changed = roll < 1f && i < prevTime.length() && prevTime.charAt(i) != now.charAt(i);
             if (changed) {
                 tp.setColor(al(wineInk, 1f - ease));
-                c.drawText(prevTime.substring(i, i + 1), x0, baseY - ease * size * 0.8f, tp);
+                HomeStylesView.dt(c, prevTime.substring(i, i + 1), x0, baseY - ease * size * 0.8f, tp);
                 tp.setColor(al(wineInk, ease));
-                c.drawText(ch, x0, baseY + (1f - ease) * size * 0.8f, tp);
+                HomeStylesView.dt(c, ch, x0, baseY + (1f - ease) * size * 0.8f, tp);
             } else {
                 tp.setColor(al(wineInk, ei));
-                c.drawText(ch, x0, baseY + dy, tp);
+                HomeStylesView.dt(c, ch, x0, baseY + dy, tp);
             }
             x0 += cw;
         }
