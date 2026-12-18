@@ -1,8 +1,8 @@
 {
   "android": {
-    "versionCode": 3,
-    "versionName": "4.1",
-    "url": "https://github.com/Dmg541380/aura-launcher",
-    "notas": "Te pregunta tu nombre en vez de traer uno fijo, avisa cuando hay versión nueva y gasta menos batería."
+    "versionCode": 6,
+    "versionName": "5.2",
+    "url": "https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.2.apk",
+    "notas": "Modo claro y oscuro, editor de íconos, isla con forma, menús de apps cursivo y circular, cuatro inicios nuevos y el bloqueo Año en colores."
   }
 }
