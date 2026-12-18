@@ -9105,13 +9105,13 @@ public class MainActivity extends Activity implements Hub.Listener {
             prefs.edit().putBoolean("islGlowMusic", !prefs.getBoolean("islGlowMusic", true)).apply();
             live.run();
         });
-        tog(b, "Luz de avisos", "WhatsApp y demás encienden el borde con el color de la app, sin íconos ni números", prefs.getBoolean("islGlowNotif", true), () -> {
+        tog(b, "Avisos junto a la isla", "Llegan como un punto al lado de la isla con una onda verde. Tócalo para verlo o responder; deslízalo para descartarlo", prefs.getBoolean("islGlowNotif", true), () -> {
             prefs.edit().putBoolean("islGlowNotif", !prefs.getBoolean("islGlowNotif", true)).apply();
             live.run();
         });
-        srow(b, "Probar la luz de aviso", "Enciende el borde con el verde de WhatsApp", () -> {
+        srow(b, "Probar un aviso", "Muestra cómo llega un aviso a la isla", () -> {
             closeSettingsSheet();
-            ui.postDelayed(() -> Hub.notifGlow(0xFF25D366), 600);
+            ui.postDelayed(() -> IslandView.demoNotif(this), 600);
         });
         pxHead(b, "Llamadas");
         tog(b, "Llamadas encima de otras apps", "Tiempo de la llamada y botones contestar o colgar donde estés", prefs.getBoolean("islandCalls", true), () -> {

@@ -124,6 +124,7 @@ public class LockActivity extends Activity {
                 Intent i = mp == null ? null : getPackageManager().getLaunchIntentForPackage(mp);
                 if (i != null) unlockThen(i);
             });
+            island.setOpener((pi, pkg) -> unlockThenSend(pi, pkg));
             box.addView(island, new android.widget.FrameLayout.LayoutParams(-1, Math.round(300 * getResources().getDisplayMetrics().density)));
         }
         setContentView(box);
@@ -408,6 +409,23 @@ public class LockActivity extends Activity {
         } catch (Exception ignored) {
         }
         if (close) finish();
+    }
+
+    /** Abre un aviso desde la isla: primero desbloquea y luego abre la app en ese chat o pantalla. */
+    private void unlockThenSend(final android.app.PendingIntent pi, final String pkg) {
+        KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (preview || km == null || !km.isKeyguardLocked()) {
+            IslandView.sendPi(this, pi, pkg);
+            finish();
+            return;
+        }
+        km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            @Override
+            public void onDismissSucceeded() {
+                IslandView.sendPi(LockActivity.this, pi, pkg);
+                finish();
+            }
+        });
     }
 
     private void unlockThen(final Intent next) {

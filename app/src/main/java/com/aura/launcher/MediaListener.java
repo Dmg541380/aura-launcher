@@ -81,6 +81,7 @@ public class MediaListener extends NotificationListenerService {
             StatusBarNotification[] act = getActiveNotifications();
             if (act != null) for (StatusBarNotification s : act) {
                 readCall(s);
+                islandNotif(s, false);
                 ingest(s, false);
             }
         } catch (Exception ignored) {
@@ -184,7 +185,7 @@ public class MediaListener extends NotificationListenerService {
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         readCall(sbn);
-        glowFor(sbn);
+        if (!islandNotif(sbn, true)) glowFor(sbn);
         ingest(sbn, true);
     }
 
@@ -214,6 +215,107 @@ public class MediaListener extends NotificationListenerService {
             h.post(() -> Hub.notifGlow(col));
         } catch (Exception ignored) {
         }
+    }
+
+    /**
+     * Avisos junto a la isla: guarda el aviso (app, título, texto, foto, abrir y responder) para que la isla
+     * lo muestre como un punto a su lado, con una onda verde al llegar. Devuelve true si lo tomó.
+     */
+    boolean islandNotif(StatusBarNotification sbn, boolean fresh) {
+        try {
+            if (prefs == null || !prefs.getBoolean("islGlowNotif", true)) return false;
+            if (isCallNotif(sbn) || sbn.isOngoing() || !sbn.isClearable()) return false;
+            String pkg = sbn.getPackageName();
+            if (pkg.equals(getPackageName()) || pkg.equals("android") || pkg.startsWith("com.android.systemui")) return false;
+            Notification n = sbn.getNotification();
+            if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return false;
+            Bundle x = n.extras;
+            if (x == null || x.containsKey(Notification.EXTRA_MEDIA_SESSION)) return false;
+            if (Notification.CATEGORY_TRANSPORT.equals(n.category) || Notification.CATEGORY_PROGRESS.equals(n.category)) return false;
+            String title = str(x.getCharSequence(Notification.EXTRA_TITLE));
+            String text = str(x.getCharSequence(Notification.EXTRA_TEXT));
+            String conv = str(x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE));
+            Parcelable[] msgs = x.getParcelableArray(Notification.EXTRA_MESSAGES);
+            if (msgs != null && msgs.length > 0 && msgs[msgs.length - 1] instanceof Bundle) {
+                Bundle last = (Bundle) msgs[msgs.length - 1];
+                String b = str(last.getCharSequence("text"));
+                if (b != null && !b.isEmpty()) text = b;
+                String who = senderOf(last);
+                if (conv != null && !conv.isEmpty() && who != null && !conv.equals(who)) text = who + ": " + text;
+            }
+            if (conv != null && !conv.isEmpty()) title = conv;
+            if (text == null || text.isEmpty()) {
+                text = str(x.getCharSequence(Notification.EXTRA_BIG_TEXT));
+                if (text == null) text = "";
+            }
+            if ((title == null || title.isEmpty()) && text.isEmpty()) return false;
+            final String key = sbn.getKey();
+            final boolean again = (n.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0;
+            final Hub.Notif it = new Hub.Notif();
+            it.key = key;
+            it.pkg = pkg;
+            it.title = title == null ? "" : title;
+            it.text = text.length() > 300 ? text.substring(0, 297) + "…" : text;
+            it.time = sbn.getPostTime();
+            it.color = appColor(pkg);
+            it.open = n.contentIntent;
+            it.autoCancel = (n.flags & Notification.FLAG_AUTO_CANCEL) != 0;
+            android.content.pm.PackageManager pm = getPackageManager();
+            try {
+                it.app = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+            } catch (Exception e) {
+                it.app = Hub.SOCIAL.containsKey(pkg) ? Hub.SOCIAL.get(pkg) : pkg;
+            }
+            if (n.actions != null) for (Notification.Action a : n.actions) {
+                if (a.actionIntent != null && a.getRemoteInputs() != null && a.getRemoteInputs().length > 0) {
+                    it.reply = a;
+                    break;
+                }
+            }
+            it.icon = iconBitmap(pm, pkg);
+            try {
+                android.graphics.drawable.Icon li = n.getLargeIcon();
+                if (li != null) it.photo = toBitmap(li.loadDrawable(this), 96);
+            } catch (Exception ignored) {
+            }
+            h.post(() -> {
+                Hub.Notif old = Hub.notif(key);
+                boolean wave = fresh && !(again && old != null);
+                if (old != null) Hub.notifs.remove(old);
+                Hub.notifs.add(0, it);
+                while (Hub.notifs.size() > 12) Hub.notifs.remove(Hub.notifs.size() - 1);
+                if (wave) Hub.notifAt = android.os.SystemClock.uptimeMillis();
+                Hub.callChanged();
+            });
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private final Map<String, android.graphics.Bitmap> iconCache = new HashMap<>();
+
+    private android.graphics.Bitmap iconBitmap(android.content.pm.PackageManager pm, String pkg) {
+        android.graphics.Bitmap b = iconCache.get(pkg);
+        if (b != null) return b;
+        try {
+            b = toBitmap(pm.getApplicationIcon(pkg), 72);
+        } catch (Exception ignored) {
+        }
+        if (b != null) {
+            if (iconCache.size() > 30) iconCache.clear();
+            iconCache.put(pkg, b);
+        }
+        return b;
+    }
+
+    static android.graphics.Bitmap toBitmap(android.graphics.drawable.Drawable dr, int px) {
+        if (dr == null) return null;
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv = new android.graphics.Canvas(b);
+        dr.setBounds(0, 0, px, px);
+        dr.draw(cv);
+        return b;
     }
 
     int appColor(String pkg) {
@@ -360,6 +462,14 @@ public class MediaListener extends NotificationListenerService {
 
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
+        final String rk = sbn.getKey();
+        h.post(() -> {
+            Hub.Notif gone = Hub.notif(rk);
+            if (gone != null) {
+                Hub.notifs.remove(gone);
+                Hub.callChanged();
+            }
+        });
         if (Hub.call != null && sbn.getKey().equals(Hub.call.key)) {
             Hub.call = null;
             h.post(() -> {

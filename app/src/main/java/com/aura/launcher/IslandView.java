@@ -39,7 +39,7 @@ final class IslandView extends View {
         void onOpenMusic(String pkg);
     }
 
-    private static final int ST_HIDDEN = 0, ST_COMPACT = 1, ST_EXPANDED = 2, ST_CHARGE = 3, ST_CALL = 4, ST_RING = 5, ST_GREET = 6, ST_CALL_EXP = 7;
+    private static final int ST_HIDDEN = 0, ST_COMPACT = 1, ST_EXPANDED = 2, ST_CHARGE = 3, ST_CALL = 4, ST_RING = 5, ST_GREET = 6, ST_CALL_EXP = 7, ST_NOTIF = 8;
     private long greetAt, callExpAt;
     private boolean greetThenPlayer;
     private final RectF bHang = new RectF(), bOpenCall = new RectF();
@@ -56,7 +56,7 @@ final class IslandView extends View {
 
     /** Saludo: la isla se estira, Auri saluda con la mano y se escribe "¡Hola, Diego!". */
     void greet() {
-        if (aod || Hub.call != null || state == ST_EXPANDED) return;
+        if (aod || Hub.call != null || state == ST_EXPANDED || state == ST_NOTIF) return;
         greetThenPlayer = false;
         greetAt = SystemClock.uptimeMillis();
         go(ST_GREET);
@@ -86,7 +86,13 @@ final class IslandView extends View {
             this.seenGlowAt = Hub.glowAt;
             invalidate();
         }
+        if (Hub.notifAt != this.seenNotifAt) {
+            this.seenNotifAt = Hub.notifAt;
+            popAt = Hub.notifAt + 260;
+        }
+        notifsChanged();
         update();
+        invalidate();
     };
 
     private final float d;
@@ -224,6 +230,7 @@ final class IslandView extends View {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         if (preview) Hub.callWatchers.remove(callW);
+        closeReply();
     }
 
     void setListener(Listener l) {
@@ -410,6 +417,7 @@ final class IslandView extends View {
     void setAod(boolean on) {
         aod = on;
         if (on && state == ST_EXPANDED) go(ST_COMPACT);
+        if (on && state == ST_NOTIF) closeNotif();
         invalidate();
     }
 
@@ -442,7 +450,7 @@ final class IslandView extends View {
             go(restState());
             return;
         }
-        if (state == ST_EXPANDED || state == ST_GREET) {
+        if (state == ST_EXPANDED || state == ST_GREET || state == ST_NOTIF) {
             invalidate();
             return;
         }
@@ -463,12 +471,16 @@ final class IslandView extends View {
         if (morph < 1 && anim != null) from.set(pill);
         shownState = state;
         state = st;
-        if (sizeWish != null) sizeWish.wantTall(st == ST_RING || st == ST_CALL_EXP || st == ST_EXPANDED);
+        if (st != ST_NOTIF) {
+            closeReply();
+            cardDx = 0;
+        }
+        if (sizeWish != null) sizeWish.wantTall(st == ST_RING || st == ST_CALL_EXP || st == ST_EXPANDED || st == ST_NOTIF);
         if (st == ST_CALL_EXP) callExpAt = SystemClock.uptimeMillis();
         rectFor(st, to);
         if (anim != null) anim.cancel();
         anim = ValueAnimator.ofFloat(0, 1);
-        anim.setDuration(animMode == 2 ? 700 : st == ST_EXPANDED ? 520 : 420);
+        anim.setDuration(animMode == 2 ? 700 : st == ST_EXPANDED || st == ST_NOTIF ? 520 : 420);
         if (animMode == 0) anim.setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f));
         else anim.setInterpolator(new OvershootInterpolator(st == ST_HIDDEN ? 0.6f : animMode == 2 ? 2.2f : 1.15f));
         anim.addUpdateListener(a -> {
@@ -477,6 +489,7 @@ final class IslandView extends View {
         });
         anim.start();
         if (st == ST_EXPANDED) expandedAt = SystemClock.uptimeMillis();
+        if (st == ST_NOTIF) notifOpenAt = SystemClock.uptimeMillis();
     }
 
     @Override
@@ -563,6 +576,9 @@ final class IslandView extends View {
             case ST_EXPANDED:
                 r.set(12 * d, camY - h / 2, W - 12 * d, camY - h / 2 + 196 * d);
                 break;
+            case ST_NOTIF:
+                r.set(12 * d, camY - h / 2, W - 12 * d, camY - h / 2 + notifTop() + 150 * d);
+                break;
             case ST_CALL: {
                 // en llamada va más grande y siempre centrada (tapa el aviso verde de Samsung)
                 float hc = Math.max(h, 36 * d), half = 124 * d;
@@ -593,7 +609,7 @@ final class IslandView extends View {
                     r.set(camX - w0 / 2, camY - w0 / 2, camX + w0 / 2, camY + w0 / 2);
                 }
         }
-        if (r.width() < r.height() && st != ST_EXPANDED && st != ST_RING) r.set(r.centerX() - r.height() / 2, r.top, r.centerX() + r.height() / 2, r.bottom);
+        if (r.width() < r.height() && st != ST_EXPANDED && st != ST_NOTIF && st != ST_RING) r.set(r.centerX() - r.height() / 2, r.top, r.centerX() + r.height() / 2, r.bottom);
         if (r.left < 8 * d) r.offset(8 * d - r.left, 0);
         if (r.right > W - 8 * d) r.offset(W - 8 * d - r.right, 0);
     }
@@ -653,7 +669,25 @@ final class IslandView extends View {
     @Override
     protected void onDraw(Canvas c) {
         if (getWidth() == 0) return;
-        if (state == ST_HIDDEN && morph >= 1 && !always) return;
+        long now0 = SystemClock.uptimeMillis();
+        boolean swipe = state == ST_NOTIF && cardDx != 0;
+        int sc = -1;
+        if (swipe) {
+            drawRestUnder(c); // la isla en reposo queda debajo, tapando la cámara
+            float f = Math.min(1f, Math.abs(cardDx) / (getWidth() * 0.7f));
+            sc = c.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * (1 - f * 0.9f)));
+            c.translate(cardDx, 0);
+            c.rotate(cardDx / getWidth() * 5f, pill.centerX(), pill.top);
+        }
+        drawIsland(c);
+        if (sc >= 0) c.restoreToCount(sc);
+        drawGrains(c, now0);
+        if (!aod && isShown() && (waveT(now0) >= 0 || now0 - popAt < 700 || grainDx != 0)) postInvalidateOnAnimation();
+    }
+
+    private void drawIsland(Canvas c) {
+        float wave = waveT(SystemClock.uptimeMillis());
+        if (state == ST_HIDDEN && morph >= 1 && !always && wave < 0) return;
         if (anim == null) {
             rectFor(state, pill);
         } else {
@@ -681,16 +715,23 @@ final class IslandView extends View {
             }
             pill.inset(-sx, -sy);
         }
-        float rad = Math.min(pill.height() / 2f, state == ST_EXPANDED ? 44 * d : state == ST_RING || state == ST_CALL_EXP ? 46 * d : pill.height() / 2f);
-        if (state == ST_EXPANDED && morph < 1) rad = pill.height() / 2f + (44 * d - pill.height() / 2f) * Math.min(1, morph);
+        if (wave >= 0) {
+            // el aviso llega: la isla se infla un poco y late
+            float bump = (float) Math.sin(Math.min(1f, wave / 0.22f) * Math.PI);
+            pill.inset(-bump * 5 * d, -bump * 2.5f * d);
+        }
+        boolean big = state == ST_EXPANDED || state == ST_NOTIF;
+        float rad = Math.min(pill.height() / 2f, big ? (state == ST_NOTIF ? 40 * d : 44 * d) : state == ST_RING || state == ST_CALL_EXP ? 46 * d : pill.height() / 2f);
+        if (big && morph < 1) rad = pill.height() / 2f + ((state == ST_NOTIF ? 40 : 44) * d - pill.height() / 2f) * Math.min(1, morph);
         drawGlows(c, rad, now, tt);
+        if (wave >= 0) drawWave(c, rad, wave);
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0xFF000000);
+        p.setColor(wave >= 0 ? mix(0xFF000000, WAVE_FILL, waveEnv(wave) * 0.92f) : 0xFF000000);
         if (shape == 0 && roundK >= 0.999f) c.drawRoundRect(pill, rad, rad, p);
         else c.drawPath(shapePath(pill, rad, shp), p);
         drawBorder(c, rad, tt);
-        if (state == ST_EXPANDED) {
+        if (big) {
             // borde de luz muy sutil, como el vidrio de iOS
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(d);
@@ -732,6 +773,9 @@ final class IslandView extends View {
             case ST_GREET:
                 drawGreet(c, alpha);
                 break;
+            case ST_NOTIF:
+                drawNotif(c, alpha);
+                break;
         }
         c.restore();
         if (auriOn && !aod && small && alpha > 2) drawAuriOnIsland(c, tt);
@@ -739,6 +783,10 @@ final class IslandView extends View {
         if (state == ST_EXPANDED && SystemClock.uptimeMillis() - expandedAt > 7000) {
             boolean music = (ctl != null && (playing || !title.isEmpty())) || fbPlaying;
             go(music ? ST_COMPACT : ST_HIDDEN);
+            return;
+        }
+        if (state == ST_NOTIF && replyBar == null && sentAt == 0 && cardDx == 0 && SystemClock.uptimeMillis() - notifOpenAt > 9000) {
+            closeNotif();
             return;
         }
         if (state == ST_CALL_EXP && SystemClock.uptimeMillis() - callExpAt > 6500) {
@@ -752,6 +800,7 @@ final class IslandView extends View {
         else if (state == ST_CALL) invalidateSoon(aod ? 1000 : 100);
         else if (!aod && playing && isShown()) invalidateSoon(state == ST_EXPANDED ? 33 : 40);
         else if (state == ST_EXPANDED) invalidateSoon(500);
+        else if (state == ST_NOTIF) invalidateSoon(sentAt != 0 ? 16 : 400);
         else scheduleIdle(now);
     }
 
@@ -768,7 +817,7 @@ final class IslandView extends View {
     /** Ritmo de redibujo en reposo: solo si algo se mueve (Auri, brillo de aviso, borde degradado). */
     private void scheduleIdle(long now) {
         if (aod || !isShown()) return;
-        boolean glow = glowNotif && now - Hub.glowAt < 2800;
+        boolean glow = glowNotif && now - Hub.glowAt < 2800 || waveT(now) >= 0;
         boolean halo = glowMusic && now - haloAt < 1800;
         if (glow || halo) invalidateSoon(16);
         else if (auriOn || borderMode == 2 || animMode == 3) invalidateSoon(66);
@@ -1305,6 +1354,7 @@ final class IslandView extends View {
             }
             return true;
         }
+        if (notifTouch(e)) return true;
         if (state == ST_HIDDEN && !always) return false;
         float x = e.getX(), y = e.getY();
         tmp.set(pill);
@@ -1396,6 +1446,721 @@ final class IslandView extends View {
         } else go(restState());
         invalidate();
         return true;
+    }
+
+    // ───────── avisos junto a la isla (Aura 5.5) ─────────
+    // Llegan como un punto al lado de la isla, con una onda verde. Tocarlo abre el aviso en la isla
+    // (ver, responder o descartar); deslizar el punto o la tarjeta lo descarta.
+
+    /** Abre un aviso; en la pantalla de bloqueo primero desbloquea. */
+    interface Opener {
+        void open(android.app.PendingIntent pi, String pkg);
+    }
+
+    private static final int WAVE_FILL = 0xFF17B95C, WAVE_RING = 0xFF2BE38A;
+    private static final long WAVE_MS = 1900;
+    private Opener opener;
+    private Hub.Notif cur;
+    private long seenNotifAt, popAt, notifOpenAt, sentAt;
+    private boolean sentOk;
+    private float cardDx, grainDx, downX, downY;
+    private int dragMode; // 0 nada · 1 punto · 2 tarjeta
+    private boolean dragH, dragV;
+    private ValueAnimator swipeAnim;
+    private final RectF gHit = new RectF(), bReply = new RectF(), bOpen = new RectF(), bDismiss = new RectF(), bMore = new RectF(), rest = new RectF(), av = new RectF();
+    private android.widget.LinearLayout replyBar;
+    private android.widget.EditText replyEt;
+    private String replyKey;
+
+    void setOpener(Opener o) {
+        opener = o;
+    }
+
+    private boolean notifOn() {
+        return glowNotif && !overlay && !preview;
+    }
+
+    /** Altura libre arriba de la tarjeta (la cámara). */
+    private float notifTop() {
+        return Math.max(20 * d, camH + 12 * d);
+    }
+
+    /** 0..1 mientras dura la onda verde de un aviso nuevo; -1 si no hay onda. */
+    private float waveT(long now) {
+        if (!notifOn() || aod || Hub.notifAt == 0) return -1;
+        long k = now - Hub.notifAt;
+        if (k < 0 || k >= WAVE_MS) return -1;
+        if (state == ST_NOTIF || state == ST_RING || state == ST_CALL_EXP || state == ST_EXPANDED) return -1;
+        return k / (float) WAVE_MS;
+    }
+
+    private static float waveEnv(float t) {
+        return t < 0.07f ? t / 0.07f : t < 0.5f ? 1f : Math.max(0f, (1 - t) / 0.5f);
+    }
+
+    private static int mix(int a, int b, float f) {
+        f = Math.max(0, Math.min(1, f));
+        int ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+        int br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+        return 0xFF000000 | (Math.round(ar + (br - ar) * f) << 16) | (Math.round(ag + (bg - ag) * f) << 8) | Math.round(ab + (bb - ab) * f);
+    }
+
+    /** Ondas verdes que salen de la isla, una tras otra, y un resplandor suave. */
+    private void drawWave(Canvas c, float rad, float t) {
+        float env = waveEnv(t);
+        gp.setShader(null);
+        gp.setStyle(Paint.Style.STROKE);
+        gp.setColor(WAVE_RING);
+        gp.setMaskFilter(blurBig);
+        gp.setStrokeWidth(9 * d);
+        gp.setAlpha((int) (170 * env));
+        c.drawRoundRect(pill, rad, rad, gp);
+        gp.setMaskFilter(null);
+        float ms = t * WAVE_MS;
+        for (int i = 0; i < 3; i++) {
+            float k = (ms - i * 260) / 1150f;
+            if (k <= 0 || k >= 1) continue;
+            float e = 1 - (1 - k) * (1 - k) * (1 - k);
+            gr.set(pill);
+            gr.inset(-e * 34 * d, -e * 21 * d);
+            gp.setStrokeWidth((3.2f - 2.2f * e) * d);
+            gp.setAlpha((int) (215 * (1 - k) * (i == 0 ? 1f : 0.75f)));
+            float rr = Math.min(gr.height() / 2f, rad + e * 21 * d);
+            c.drawRoundRect(gr, rr, rr, gp);
+        }
+    }
+
+    /** Mientras deslizas la tarjeta, la isla en reposo se queda tapando la cámara. */
+    private void drawRestUnder(Canvas c) {
+        rectFor(restState(), rest);
+        if (rest.isEmpty()) return;
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFF000000);
+        float rr = rest.height() / 2f;
+        c.drawRoundRect(rest, rr, rr, p);
+    }
+
+    /** Los "granitos": hasta tres puntos al lado de la isla con el ícono de cada app. */
+    private void drawGrains(Canvas c, long now) {
+        gHit.setEmpty();
+        if (!notifOn() || Hub.notifs.isEmpty() || pill.isEmpty()) return;
+        if (!(state == ST_HIDDEN || state == ST_COMPACT || state == ST_CHARGE)) return;
+        if (state == ST_HIDDEN && morph < 1) return;
+        int n = Math.min(3, Hub.notifs.size());
+        float g = Math.max(15 * d, Math.min(22 * d, pill.height() * 0.66f));
+        float step = g * 0.6f;
+        float auriPad = auriOn && !aod ? Math.max(pill.height() * 0.5f, 9 * d) * 0.45f : 0;
+        float W = getWidth();
+        int dir = 1;
+        float x0 = pill.right + auriPad + 7 * d + g / 2;
+        if (x0 + step * (n - 1) + g / 2 > W - 4 * d) {
+            dir = -1;
+            x0 = pill.left - (auriOn && !aod ? pill.height() * 0.65f : 0) - 7 * d - g / 2;
+        }
+        float cy = pill.centerY();
+        float pk = Math.max(0, Math.min(1, (now - popAt) / 520f));
+        float pop = popAt == 0 ? 1 : overshoot(pk);
+        float fade = 1 - Math.min(1f, Math.abs(grainDx) / (90 * d));
+        int baseA = (int) (255 * fade * (aod ? 0.55f : 1f));
+        for (int i = n - 1; i >= 0; i--) {
+            Hub.Notif it = Hub.notifs.get(i);
+            // el más nuevo sale de la isla y empuja a los demás un lugar hacia afuera
+            float slot = pk < 1 && i > 0 ? i - (1 - Math.min(1f, pop)) : i;
+            float cx = x0 + dir * step * slot + grainDx;
+            float s = 1f;
+            if (i == 0 && pk < 1) {
+                float from = x0 - dir * g * 0.9f;
+                cx = from + (cx - from) * pop;
+                s = 0.3f + 0.7f * Math.min(1.1f, pop);
+            }
+            float r = g / 2 * s;
+            // borde negro que lo separa del fondo, como la isla
+            gp.setShader(null);
+            gp.setMaskFilter(null);
+            gp.setStyle(Paint.Style.FILL);
+            gp.setColor(0xFF000000);
+            gp.setAlpha(baseA);
+            c.drawCircle(cx, cy, r + 1.6f * d, gp);
+            if (i == 2 && Hub.notifs.size() > 3) {
+                gp.setColor(0xFF1E1F24);
+                gp.setAlpha(baseA);
+                c.drawCircle(cx, cy, r, gp);
+                tp.setTextAlign(Paint.Align.CENTER);
+                tp.setTextSize(r * 0.92f);
+                tp.setColor(0xFFFFFFFF);
+                tp.setAlpha(baseA);
+                c.drawText("+" + (Hub.notifs.size() - 2), cx, cy + r * 0.33f, tp);
+                continue;
+            }
+            drawRoundBitmap(c, it.icon, cx, cy, r, it.color, baseA);
+            if (i == 0 && !aod) {
+                // anillo fino del color de la app; con la onda, brilla en verde
+                float wt = waveT(now);
+                gp.setStyle(Paint.Style.STROKE);
+                gp.setStrokeWidth(1.4f * d);
+                gp.setColor(wt >= 0 ? WAVE_RING : lighten(it.color));
+                gp.setAlpha((int) (baseA * (wt >= 0 ? 0.6f + 0.4f * waveEnv(wt) : 0.55f)));
+                c.drawCircle(cx, cy, r + 0.8f * d, gp);
+                gp.setStyle(Paint.Style.FILL);
+            }
+        }
+        float a = x0, b = x0 + dir * step * (n - 1);
+        gHit.set(Math.min(a, b) - g / 2, cy - g / 2, Math.max(a, b) + g / 2, cy + g / 2);
+        gHit.offset(grainDx, 0);
+        gHit.inset(-12 * d, -12 * d);
+    }
+
+    private static float overshoot(float k) {
+        float t = k - 1;
+        return t * t * ((2.2f + 1) * t + 2.2f) + 1;
+    }
+
+    private static int lighten(int col) {
+        int r = (col >> 16) & 255, g = (col >> 8) & 255, b = col & 255;
+        float lum = (0.299f * r + 0.587f * g + 0.114f * b) / 255f;
+        return lum < 0.45f ? mix(col | 0xFF000000, 0xFFFFFFFF, 0.45f) : col | 0xFF000000;
+    }
+
+    private final Matrix bm = new Matrix();
+
+    /** Dibuja un ícono o una foto recortados en círculo; sin imagen, un punto del color de la app. */
+    private void drawRoundBitmap(Canvas c, Bitmap b, float cx, float cy, float r, int col, int alpha) {
+        if (b == null || b.isRecycled()) {
+            gp.setStyle(Paint.Style.FILL);
+            gp.setColor(col | 0xFF000000);
+            gp.setAlpha(alpha);
+            c.drawCircle(cx, cy, r, gp);
+            return;
+        }
+        BitmapShader sh = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        float sc = (2 * r) / Math.min(b.getWidth(), b.getHeight());
+        bm.setScale(sc, sc);
+        bm.postTranslate(cx - b.getWidth() * sc / 2, cy - b.getHeight() * sc / 2);
+        sh.setLocalMatrix(bm);
+        gp.setStyle(Paint.Style.FILL);
+        gp.setShader(sh);
+        gp.setAlpha(alpha);
+        c.drawCircle(cx, cy, r, gp);
+        gp.setShader(null);
+    }
+
+    private static String ago(long t) {
+        long s = Math.max(0, (System.currentTimeMillis() - t) / 1000);
+        if (s < 60) return "ahora";
+        if (s < 3600) return "hace " + (s / 60) + " min";
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        k.setTimeInMillis(t);
+        int h = k.get(java.util.Calendar.HOUR), m = k.get(java.util.Calendar.MINUTE);
+        return (h == 0 ? 12 : h) + ":" + (m < 10 ? "0" : "") + m + (k.get(java.util.Calendar.AM_PM) == 0 ? " a. m." : " p. m.");
+    }
+
+    /** Parte un texto en hasta dos líneas del ancho dado, con puntos suspensivos al final. */
+    private String[] twoLines(String s, float w) {
+        if (s == null) s = "";
+        s = s.replace('\n', ' ').trim();
+        if (tp.measureText(s) <= w) return new String[]{s, ""};
+        int n = tp.breakText(s, true, w, null);
+        int sp = s.lastIndexOf(' ', n);
+        if (sp > n * 0.6f) n = sp;
+        String a = s.substring(0, n).trim(), rest = s.substring(n).trim();
+        return new String[]{a, ellip(rest, w)};
+    }
+
+    /** La tarjeta del aviso dentro de la isla: app, hora, foto, título, texto y botones. */
+    private void drawNotif(Canvas c, int alpha) {
+        Hub.Notif n = cur;
+        if (n == null) return;
+        float L = pill.left + 20 * d, R = pill.right - 20 * d, T = pill.top + notifTop();
+        int col = lighten(n.color);
+        // fila de arriba: ícono pequeño, nombre de la app y hora
+        drawRoundBitmap(c, n.icon, L + 8 * d, T + 2 * d, 8 * d, n.color, alpha);
+        tp.setTextAlign(Paint.Align.LEFT);
+        tp.setTextSize(12.5f * d);
+        tp.setColor(col);
+        tp.setAlpha(alpha);
+        String app = ellip(n.app == null ? "" : n.app, (R - L) * 0.5f);
+        c.drawText(app, L + 22 * d, T + 6.5f * d, tp);
+        float ax = L + 22 * d + tp.measureText(app);
+        tp.setColor(0x80FFFFFF);
+        tp.setAlpha((int) (alpha * 0.5f));
+        c.drawText("  ·  " + ago(n.time), ax, T + 6.5f * d, tp);
+        int total = Hub.notifs.size(), idx = Math.max(0, Hub.notifs.indexOf(n));
+        bMore.setEmpty();
+        if (total > 1) {
+            String more = (idx + 1) + " de " + total + "  ›";
+            tp.setTextAlign(Paint.Align.RIGHT);
+            tp.setTextSize(12 * d);
+            tp.setColor(0xFFFFFFFF);
+            tp.setAlpha((int) (alpha * 0.55f));
+            c.drawText(more, R, T + 6.5f * d, tp);
+            float mw = tp.measureText(more);
+            bMore.set(R - mw - 12 * d, T - 12 * d, R + 12 * d, T + 18 * d);
+        }
+        // foto o ícono grande, título y texto
+        float aT = T + 24 * d, as = 46 * d;
+        av.set(L, aT, L + as, aT + as);
+        if (n.photo != null) drawRoundBitmap(c, n.photo, av.centerX(), av.centerY(), as / 2, n.color, alpha);
+        else {
+            c.save();
+            path.rewind();
+            path.addRoundRect(av, 14 * d, 14 * d, Path.Direction.CW);
+            c.clipPath(path);
+            if (n.icon != null) {
+                p.setAlpha(alpha);
+                tmp.set(av);
+                c.drawBitmap(n.icon, null, tmp, p);
+                p.setAlpha(255);
+            } else {
+                p.setColor(n.color | 0xFF000000);
+                p.setAlpha(alpha);
+                c.drawRect(av, p);
+            }
+            c.restore();
+        }
+        float tx = av.right + 13 * d, tw = R - tx;
+        tp.setTextAlign(Paint.Align.LEFT);
+        tp.setTextSize(16.5f * d);
+        tp.setColor(0xFFFFFFFF);
+        tp.setAlpha(alpha);
+        c.drawText(ellip(n.title.isEmpty() ? n.app : n.title, tw), tx, aT + 16 * d, tp);
+        tp.setTextSize(14 * d);
+        String[] ln = twoLines(n.text, tw);
+        tp.setColor(0xFFFFFFFF);
+        tp.setAlpha((int) (alpha * 0.72f));
+        c.drawText(ln[0], tx, aT + 36 * d, tp);
+        if (!ln[1].isEmpty()) c.drawText(ln[1], tx, aT + 54 * d, tp);
+        // botones
+        float bb = pill.bottom - 16 * d, bt = bb - 38 * d, gap = 8 * d;
+        boolean demo = n.open == null && n.reply == null;
+        int k = n.reply != null ? 3 : 2;
+        float bw = (R - L - gap * (k - 1)) / k;
+        float x = L;
+        bReply.setEmpty();
+        if (n.reply != null) {
+            bReply.set(x, bt, x + bw, bb);
+            x += bw + gap;
+        }
+        bOpen.set(x, bt, x + bw, bb);
+        x += bw + gap;
+        bDismiss.set(x, bt, x + bw, bb);
+        if (sentAt != 0) {
+            // respuesta enviada: un check verde en lugar de los botones
+            float k2 = Math.min(1f, (SystemClock.uptimeMillis() - sentAt) / 260f);
+            tmp.set(L, bt, R, bb);
+            p.setColor(sentOk ? WAVE_FILL : 0xFF8A2C2C);
+            p.setAlpha((int) (alpha * k2));
+            c.drawRoundRect(tmp, 19 * d, 19 * d, p);
+            p.setAlpha(255);
+            tp.setTextAlign(Paint.Align.CENTER);
+            tp.setTextSize(14.5f * d);
+            tp.setColor(0xFFFFFFFF);
+            tp.setAlpha((int) (alpha * k2));
+            c.drawText(sentOk ? "✓  Respuesta enviada" : "No se pudo enviar", tmp.centerX(), tmp.centerY() + 5 * d, tp);
+            return;
+        }
+        if (!bReply.isEmpty()) pillButton(c, bReply, "Responder", WAVE_FILL, alpha);
+        pillButton(c, bOpen, demo ? "Entendido" : "Abrir", 0x2EFFFFFF, alpha);
+        pillButton(c, bDismiss, "Descartar", 0x2EFFFFFF, alpha);
+    }
+
+    private void pillButton(Canvas c, RectF r, String label, int fill, int alpha) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(fill);
+        p.setAlpha((int) (((fill >>> 24) & 255) * alpha / 255f));
+        c.drawRoundRect(r, r.height() / 2, r.height() / 2, p);
+        p.setAlpha(255);
+        tp.setTextAlign(Paint.Align.CENTER);
+        tp.setTextSize(14 * d);
+        tp.setColor(0xFFFFFFFF);
+        tp.setAlpha(alpha);
+        c.drawText(ellip(label, r.width() - 12 * d), r.centerX(), r.centerY() + 5 * d, tp);
+    }
+
+    /** La lista de avisos cambió: actualiza la tarjeta abierta o la cierra si ya no hay nada. */
+    private void notifsChanged() {
+        if (state != ST_NOTIF || cur == null) return;
+        Hub.Notif fresh = Hub.notif(cur.key);
+        if (fresh != null) {
+            cur = fresh;
+            return;
+        }
+        if (replyBar != null || sentAt != 0 || cardDx != 0) return;
+        if (!Hub.notifs.isEmpty()) cur = Hub.notifs.get(0);
+        else closeNotif();
+    }
+
+    private void openNotif(int i) {
+        if (Hub.notifs.isEmpty()) return;
+        cur = Hub.notifs.get(Math.max(0, Math.min(i, Hub.notifs.size() - 1)));
+        sentAt = 0;
+        cardDx = 0;
+        performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+        go(ST_NOTIF);
+    }
+
+    private void closeNotif() {
+        closeReply();
+        sentAt = 0;
+        cardDx = 0;
+        if (state == ST_NOTIF) go(restState());
+    }
+
+    /** Pasa directo al reposo, sin animar la tarjeta (ya salió volando). */
+    private void snapRest() {
+        closeReply();
+        if (anim != null) anim.cancel();
+        anim = null;
+        sentAt = 0;
+        cardDx = 0;
+        state = restState();
+        shownState = state;
+        rectFor(state, to);
+        from.set(to);
+        pill.set(to);
+        morph = 1f;
+        if (sizeWish != null) sizeWish.wantTall(false);
+        invalidate();
+    }
+
+    static void sendPi(Context cx, android.app.PendingIntent pi, String pkg) {
+        if (pi != null) {
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    android.app.ActivityOptions ao = android.app.ActivityOptions.makeBasic();
+                    ao.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                    pi.send(cx, 0, null, null, null, null, ao.toBundle());
+                } else pi.send();
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        if (pkg == null) return;
+        try {
+            android.content.Intent li = cx.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (li != null) {
+                li.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                cx.startActivity(li);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void openCur() {
+        Hub.Notif n = cur;
+        if (n == null) return;
+        boolean demo = n.open == null && n.reply == null;
+        if (!demo) {
+            if (opener != null) opener.open(n.open, n.pkg);
+            else sendPi(getContext(), n.open, n.pkg);
+        }
+        if (n.autoCancel || demo) Hub.dismissNotif(n);
+        closeNotif();
+    }
+
+    private void animSwipe(float from, float to, long ms, boolean card, Runnable end) {
+        if (swipeAnim != null) swipeAnim.cancel();
+        swipeAnim = ValueAnimator.ofFloat(from, to);
+        swipeAnim.setDuration(ms);
+        swipeAnim.setInterpolator(end != null ? new android.view.animation.DecelerateInterpolator(1.6f) : new OvershootInterpolator(1.4f));
+        swipeAnim.addUpdateListener(a -> {
+            float v = (float) a.getAnimatedValue();
+            if (card) cardDx = v;
+            else grainDx = v;
+            invalidate();
+        });
+        if (end != null) swipeAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            boolean cancelled;
+
+            @Override
+            public void onAnimationCancel(android.animation.Animator a) {
+                cancelled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(android.animation.Animator a) {
+                if (!cancelled) end.run();
+            }
+        });
+        swipeAnim.start();
+    }
+
+    /** La tarjeta sale volando hacia un lado y el aviso se descarta; si hay otro, entra el siguiente. */
+    private void flyCard(int sign) {
+        performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+        closeReply();
+        animSwipe(cardDx, sign * getWidth() * 1.1f, 230, true, () -> {
+            Hub.Notif gone = cur;
+            cardDx = 0;
+            Hub.notifs.remove(gone);
+            if (!Hub.notifs.isEmpty()) {
+                cur = Hub.notifs.get(0);
+                notifOpenAt = SystemClock.uptimeMillis();
+                animSwipe(-sign * getWidth() * 0.35f, 0, 340, true, null);
+            } else snapRest();
+            Hub.dismissNotif(gone);
+        });
+    }
+
+    private void flyGrain(int sign) {
+        performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+        animSwipe(grainDx, sign * 110 * d, 200, false, () -> {
+            grainDx = 0;
+            if (!Hub.notifs.isEmpty()) {
+                Hub.Notif gone = Hub.notifs.get(0);
+                popAt = SystemClock.uptimeMillis();
+                Hub.dismissNotif(gone);
+            }
+            invalidate();
+        });
+    }
+
+    /** Gestos de los avisos: tocar el punto lo abre, deslizarlo lo descarta; la tarjeta igual. */
+    private boolean notifTouch(MotionEvent e) {
+        if (!notifOn()) return false;
+        float x = e.getX(), y = e.getY();
+        float slop = 8 * d;
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: {
+                dragMode = 0;
+                dragH = dragV = false;
+                downX = x;
+                downY = y;
+                if (state == ST_NOTIF) {
+                    tmp.set(pill);
+                    tmp.inset(-8 * d, -8 * d);
+                    if (tmp.contains(x, y)) {
+                        dragMode = 2;
+                        notifOpenAt = SystemClock.uptimeMillis();
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    } else closeNotif();
+                    return true;
+                }
+                if (!gHit.isEmpty() && gHit.contains(x, y)) {
+                    dragMode = 1;
+                    if (swipeAnim != null) swipeAnim.cancel();
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    return true;
+                }
+                return false;
+            }
+            case MotionEvent.ACTION_MOVE: {
+                if (dragMode == 0) return false;
+                float dx = x - downX, dy = y - downY;
+                if (!dragH && !dragV) {
+                    if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)) dragH = true;
+                    else if (Math.abs(dy) > slop * 2) dragV = true;
+                }
+                if (dragH) {
+                    if (dragMode == 1) grainDx = dx;
+                    else if (sentAt == 0) cardDx = dx;
+                    invalidate();
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                int mode = dragMode;
+                dragMode = 0;
+                if (mode == 0) return false;
+                boolean up = e.getActionMasked() == MotionEvent.ACTION_UP;
+                if (mode == 1) {
+                    if (dragH) {
+                        if (Math.abs(grainDx) > 34 * d && up) flyGrain(grainDx > 0 ? 1 : -1);
+                        else animSwipe(grainDx, 0, 320, false, null);
+                    } else if (up && !dragV) openNotif(0);
+                    return true;
+                }
+                if (dragH) {
+                    if (Math.abs(cardDx) > pill.width() * 0.28f && up) flyCard(cardDx > 0 ? 1 : -1);
+                    else animSwipe(cardDx, 0, 340, true, null);
+                    return true;
+                }
+                if (dragV) {
+                    if (up && y - downY < -30 * d) closeNotif();
+                    return true;
+                }
+                if (up) tapCard(x, y);
+                return true;
+            }
+        }
+        return dragMode != 0;
+    }
+
+    private void tapCard(float x, float y) {
+        if (cur == null || sentAt != 0) return;
+        RectF hit = new RectF();
+        performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+        if (!bReply.isEmpty() && inflate(bReply, hit, 4).contains(x, y)) openReply();
+        else if (inflate(bDismiss, hit, 4).contains(x, y)) flyCard(1);
+        else if (inflate(bOpen, hit, 4).contains(x, y)) openCur();
+        else if (!bMore.isEmpty() && bMore.contains(x, y)) {
+            int i = Hub.notifs.indexOf(cur);
+            cur = Hub.notifs.get((i + 1) % Hub.notifs.size());
+            closeReply();
+            animSwipe(getWidth() * 0.3f, 0, 340, true, null);
+        } else openCur();
+    }
+
+    // ───────── responder desde la isla ─────────
+
+    private void openReply() {
+        Hub.Notif n = cur;
+        if (n == null || n.reply == null || !(getParent() instanceof android.widget.FrameLayout)) return;
+        android.widget.FrameLayout fl = (android.widget.FrameLayout) getParent();
+        closeReply();
+        Context cx = getContext();
+        android.widget.LinearLayout bar = new android.widget.LinearLayout(cx);
+        bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xF5101113);
+        bg.setCornerRadius(26 * d);
+        bg.setStroke(Math.max(1, Math.round(d)), 0x2EFFFFFF);
+        bar.setBackground(bg);
+        bar.setPadding(Math.round(18 * d), Math.round(5 * d), Math.round(5 * d), Math.round(5 * d));
+        final android.widget.EditText et = new android.widget.EditText(cx);
+        et.setBackground(null);
+        et.setTextColor(0xFFFFFFFF);
+        et.setHintTextColor(0x80FFFFFF);
+        String who = n.title == null || n.title.isEmpty() ? n.app : n.title;
+        et.setHint("Responder a " + who);
+        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+        et.setTypeface(tp.getTypeface());
+        et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
+        et.setHorizontallyScrolling(false);
+        et.setMaxLines(4);
+        et.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        et.setPadding(0, Math.round(8 * d), Math.round(8 * d), Math.round(8 * d));
+        et.setOnEditorActionListener((v, a, ev) -> {
+            if (a == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                sendReply();
+                return true;
+            }
+            return false;
+        });
+        bar.addView(et, new android.widget.LinearLayout.LayoutParams(0, -2, 1f));
+        View send = new View(cx) {
+            final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            final Path ar = new Path();
+
+            @Override
+            protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2f;
+                sp.setStyle(Paint.Style.FILL);
+                sp.setColor(WAVE_FILL);
+                c.drawCircle(w / 2, h / 2, r, sp);
+                // flecha de enviar
+                sp.setColor(0xFFFFFFFF);
+                sp.setStyle(Paint.Style.STROKE);
+                sp.setStrokeWidth(2.2f * d);
+                sp.setStrokeCap(Paint.Cap.ROUND);
+                sp.setStrokeJoin(Paint.Join.ROUND);
+                float cxx = w / 2, cyy = h / 2, s = r * 0.42f;
+                ar.rewind();
+                ar.moveTo(cxx, cyy + s);
+                ar.lineTo(cxx, cyy - s);
+                ar.moveTo(cxx - s * 0.75f, cyy - s * 0.25f);
+                ar.lineTo(cxx, cyy - s);
+                ar.lineTo(cxx + s * 0.75f, cyy - s * 0.25f);
+                c.drawPath(ar, sp);
+            }
+        };
+        send.setContentDescription("Enviar respuesta");
+        send.setOnClickListener(v -> sendReply());
+        int sz = Math.round(40 * d);
+        bar.addView(send, new android.widget.LinearLayout.LayoutParams(sz, sz));
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.TOP);
+        lp.leftMargin = lp.rightMargin = Math.round(12 * d);
+        lp.topMargin = Math.round(getTop() + to.bottom + 10 * d);
+        bar.setElevation(getElevation() + 2 * d);
+        fl.addView(bar, lp);
+        bar.setAlpha(0f);
+        bar.setTranslationY(-14 * d);
+        bar.animate().alpha(1f).translationY(0).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+        replyBar = bar;
+        replyEt = et;
+        replyKey = n.key;
+        notifOpenAt = SystemClock.uptimeMillis();
+        et.requestFocus();
+        et.postDelayed(() -> {
+            try {
+                android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) cx.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (im != null) im.showSoftInput(et, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            } catch (Exception ignored) {
+            }
+        }, 90);
+    }
+
+    private void closeReply() {
+        if (replyBar == null) return;
+        final View bar = replyBar;
+        android.widget.EditText et = replyEt;
+        replyBar = null;
+        replyEt = null;
+        try {
+            android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (im != null && et != null) im.hideSoftInputFromWindow(et.getWindowToken(), 0);
+        } catch (Exception ignored) {
+        }
+        if (bar.getParent() instanceof android.view.ViewGroup) {
+            final android.view.ViewGroup pg = (android.view.ViewGroup) bar.getParent();
+            bar.animate().alpha(0f).translationY(-10 * d).setDuration(180).withEndAction(() -> pg.removeView(bar)).start();
+        }
+    }
+
+    /** Envía la respuesta por la acción "Responder" de la propia notificación (como desde la barra de Android). */
+    private void sendReply() {
+        if (replyEt == null) return;
+        String text = replyEt.getText().toString().trim();
+        if (text.isEmpty()) return;
+        Hub.Notif n = Hub.notif(replyKey);
+        if (n == null) n = cur;
+        boolean ok = false;
+        if (n != null && n.reply != null) {
+            try {
+                android.app.RemoteInput[] ins = n.reply.getRemoteInputs();
+                android.content.Intent in = new android.content.Intent();
+                android.os.Bundle res = new android.os.Bundle();
+                for (android.app.RemoteInput ri : ins) res.putCharSequence(ri.getResultKey(), text);
+                android.app.RemoteInput.addResultsToIntent(ins, in, res);
+                n.reply.actionIntent.send(getContext(), 0, in);
+                ok = true;
+            } catch (Exception ignored) {
+            }
+        }
+        closeReply();
+        sentOk = ok;
+        sentAt = SystemClock.uptimeMillis();
+        invalidate();
+        postDelayed(() -> {
+            if (state != ST_NOTIF) return;
+            sentAt = 0;
+            if (sentOk) closeNotif();
+            else invalidate();
+        }, ok ? 1300 : 2200);
+    }
+
+    /** Aviso de prueba desde Ajustes, para ver la onda, el punto y la tarjeta. */
+    static void demoNotif(Context cx) {
+        Hub.Notif n = new Hub.Notif();
+        n.key = "aura:demo:" + System.currentTimeMillis();
+        n.pkg = cx.getPackageName();
+        n.app = "Aura";
+        n.title = "Así llegan tus avisos";
+        n.text = "Toca el punto junto a la isla para verlo o responder. Deslízalo para descartarlo.";
+        n.time = System.currentTimeMillis();
+        n.color = 0xFF2BE38A;
+        try {
+            n.icon = MediaListener.toBitmap(cx.getPackageManager().getApplicationIcon(n.pkg), 72);
+        } catch (Exception ignored) {
+        }
+        Hub.notifs.add(0, n);
+        while (Hub.notifs.size() > 12) Hub.notifs.remove(Hub.notifs.size() - 1);
+        Hub.notifAt = SystemClock.uptimeMillis();
+        Hub.callChanged();
     }
 
     private RectF inflate(RectF r, RectF out, float pad) {

@@ -533,6 +533,7 @@ Reloj de tarjeta, Gato pescador, Columna, Aura de color, Carga (porcentaje en pu
 
 ## Versión 5.5
 
+- Avisos junto a la isla: cada notificación llega como un punto con el ícono de su app al lado de la isla, y la isla se pinta de verde con una onda. Tocar el punto o la isla abre el aviso ahí mismo con Responder, Abrir y Descartar; se responde escribiendo debajo sin salir del inicio. Deslizar el aviso o el punto hacia un lado lo descarta, y hacia arriba lo cierra. También funciona en la pantalla de bloqueo (Abrir desbloquea primero). Se apaga o se prueba en Ajustes › Isla.
 - Ajustes más simples: arriba queda solo lo esencial (estilo, modo claro u oscuro, color, menú de apps, tu nombre y fondo). Todo lo demás vive en 9 grupos que se abren en la misma pantalla: inicio, apps e íconos, bloqueo, isla, música y asistente, Auri, animaciones y vidrio, modo fácil y niños, batería y sistema. Se quitaron las opciones repetidas y el buscador lleva directo al grupo de cada ajuste.
 - Memoria: las vistas previas de los ajustes ocupan máximo 10 MB y se liberan al cerrar los ajustes. En Batería y sistema se ve cuánta memoria usa Aura de verdad.
 - Auri ya no se para encima de los textos de los inicios: busca un sitio libre.

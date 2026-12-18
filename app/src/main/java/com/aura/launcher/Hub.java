@@ -69,6 +69,40 @@ final class Hub {
         glowAt = android.os.SystemClock.uptimeMillis();
         callChanged();
     }
+    // ───────── avisos junto a la isla (Aura 5.5) ─────────
+
+    /** Un aviso de cualquier app, listo para verse como punto junto a la isla y abrirse en ella. */
+    static final class Notif {
+        String key, pkg, app, title, text;
+        long time;
+        int color;
+        boolean autoCancel;
+        PendingIntent open;
+        android.app.Notification.Action reply;
+        android.graphics.Bitmap icon, photo;
+    }
+
+    /** Avisos pendientes, el más nuevo primero. */
+    static final List<Notif> notifs = new ArrayList<>();
+    /** Cuándo llegó el último aviso nuevo (para la onda verde de la isla). */
+    static long notifAt;
+
+    static Notif notif(String key) {
+        for (Notif n : notifs) if (n.key.equals(key)) return n;
+        return null;
+    }
+
+    /** Quita el aviso de la isla y de la barra de Android. */
+    static void dismissNotif(Notif n) {
+        if (n == null) return;
+        notifs.remove(n);
+        try {
+            if (MediaListener.instance != null) MediaListener.instance.cancelNotification(n.key);
+        } catch (Exception ignored) {
+        }
+        callChanged();
+    }
+
     static final List<Runnable> callWatchers = new ArrayList<>();
 
     static void callChanged() {
