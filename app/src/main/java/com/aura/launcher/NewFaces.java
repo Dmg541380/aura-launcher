@@ -28,7 +28,7 @@ final class NewFaces {
     private NewFaces() {
     }
 
-    static final int A_BASE = 300, A_TASK = 300, A_IDEA = 320, A_TORCH = 330, A_CAMERA = 331;
+    static final int A_BASE = 300, A_TASK = 300, A_IDEA = 320, A_TORCH = 330, A_CAMERA = 331, A_ALARM_ADD = 332;
 
     private static final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -93,23 +93,32 @@ final class NewFaces {
                 taskAnim[i] = SystemClock.uptimeMillis();
             }
         } else if (a == A_TORCH) {
-            try {
-                android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) v.getContext().getSystemService(android.content.Context.CAMERA_SERVICE);
-                for (String id : cm.getCameraIdList()) {
-                    Boolean fl = cm.getCameraCharacteristics(id).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
-                    if (fl != null && fl) {
-                        cm.setTorchMode(id, !torchOn);
-                        torchOn = !torchOn;
-                        break;
-                    }
+            watchTorch(v);
+            if (torchId == null) {
+                android.widget.Toast.makeText(v.getContext(), "Este teléfono no tiene linterna", android.widget.Toast.LENGTH_SHORT).show();
+            } else {
+                boolean want = !torchOn;
+                try {
+                    android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) v.getContext().getSystemService(android.content.Context.CAMERA_SERVICE);
+                    cm.setTorchMode(torchId, want);
+                    torchOn = want;
+                    torchAt = SystemClock.uptimeMillis();
+                } catch (Throwable t) {
+                    android.widget.Toast.makeText(v.getContext(), "La linterna no está disponible ahora: la cámara está en uso", android.widget.Toast.LENGTH_SHORT).show();
                 }
-            } catch (Throwable ignored) {
             }
         } else if (a == A_CAMERA) {
             try {
                 android.content.Intent in = new android.content.Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
                 in.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
                 v.getContext().startActivity(in);
+            } catch (Throwable ignored) {
+            }
+        } else if (a == A_ALARM_ADD) {
+            android.content.Context cx = v.getContext();
+            if (cx instanceof MainActivity) ((MainActivity) cx).newAlarm();
+            else try {
+                cx.startActivity(new android.content.Intent(android.provider.AlarmClock.ACTION_SET_ALARM).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (Throwable ignored) {
             }
         } else if (a == A_IDEA) {
@@ -190,6 +199,12 @@ final class NewFaces {
     }
 
     /** Pone una pieza en su sitio con la entrada: sube, crece un poco y aparece. */
+    private static float ease(float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        float q = 1f - t;
+        return 1f - q * q * q;
+    }
+
     private static int pieceIn(Canvas c, float e, float cx, float cy, float dy) {
         int save = c.save();
         float k = 0.94f + 0.06f * back(Math.min(1f, e));
@@ -469,6 +484,7 @@ final class NewFaces {
 
     static void home(HomeStylesView v, Canvas c) {
         unit(v);
+        watchTorch(v);
         HomeStylesView.Data dt = v.data;
         String photo = Bg.hasUser("s47") ? Bg.userFile("s47").getAbsolutePath() : null;
         String key = "47b|" + (int) W + "x" + (int) H + "|" + (photo != null ? new java.io.File(photo).lastModified() : 0);
@@ -497,6 +513,7 @@ final class NewFaces {
         v.reg(r.left, r.top, r.right, r.bottom, HomeStylesView.A_SETTINGS);
         // campana
         bell(c, x(306), y(78), s(15), al(soft, e0), dt.notifs > 0 ? al(orange, e0) : 0);
+        v.reg(x(288), y(58), x(322), y(98), HomeStylesView.A_FEED);
         // avatar con inicial
         String nm = firstName(dt.name);
         p.setColor(0xFFFFFFFF);
@@ -574,7 +591,15 @@ final class NewFaces {
         // botón redondo de la app de música
         p.setColor(al(0x33FFFFFF, e3));
         c.drawCircle(tr - s(4), mc.top + s(24), s(9), p);
-        v.mediaGlyph(c, 1, tr - s(4), mc.top + s(24), s(6), al(wht, e3));
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(s(1.5f));
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(al(wht, e3));
+        float ox = tr - s(4), oy = mc.top + s(24);
+        c.drawLine(ox - s(3), oy + s(3), ox + s(3), oy - s(3), p);
+        c.drawLine(ox - s(1), oy - s(3), ox + s(3), oy - s(3), p);
+        c.drawLine(ox + s(3), oy - s(3), ox + s(3), oy + s(1), p);
+        p.setStyle(Paint.Style.FILL);
         float pr0 = Math.max(0f, v.musicProgress());
         float py = mc.top + s(60);
         p.setColor(al(0x33FFFFFF, e3));
@@ -587,14 +612,14 @@ final class NewFaces {
         text(c, fmtTime(dt.dur), tr, py + s(4), s(8.5f), pp4, al(soft, e3), Paint.Align.RIGHT, 0);
         float by = mc.bottom - s(20);
         float span = tr - tx0, bx = tx0 + span * 0.5f;
-        v.mediaGlyph(c, 2, bx - span * 0.27f, by, s(8), al(soft, e3));
-        v.mediaGlyph(c, dt.playing ? 1 : 0, bx, by, s(11), al(wht, e3));
+        v.mediaGlyph(c, 0, bx - span * 0.27f, by, s(8), al(soft, e3));
+        v.mediaGlyph(c, dt.playing ? 2 : 1, bx, by, s(11), al(wht, e3));
         v.mediaGlyph(c, 3, bx + span * 0.27f, by, s(8), al(soft, e3));
-        heart(c, tr - s(2), by, s(7), al(soft, e3));
         v.reg(bx - span * 0.4f, by - s(18), bx - span * 0.14f, by + s(18), HomeStylesView.A_PREV);
         v.reg(bx - span * 0.13f, by - s(20), bx + span * 0.13f, by + s(20), HomeStylesView.A_PLAY);
         v.reg(bx + span * 0.14f, by - s(18), bx + span * 0.4f, by + s(18), HomeStylesView.A_NEXT);
         v.reg(mc.left, mc.top, mc.right, py - s(4), HomeStylesView.A_MUSIC);
+        if (has && dt.dur > 0) v.reg(tx0, py - s(10), tr - s(26), py + s(12), HomeStylesView.A_SEEK);
         c.restoreToCount(sv);
 
         // ── cuadrícula 2×2 ──
@@ -615,9 +640,12 @@ final class NewFaces {
         path.addRoundRect(c1, rad, rad, Path.Direction.CW);
         c.clipPath(path);
         float lx = c1.centerX(), ly = c1.top + c1.height() * 0.42f, lw = c1.width() * 0.3f;
-        if (torchOn) {
+        float tt = Math.min(1f, (now - torchAt) / 360f);
+        if (tt < 1f) v.postInvalidateOnAnimation();
+        float glow = torchOn ? ease(tt) : 1f - ease(tt);
+        if (glow > 0.01f) {
             p.setColor(0xFFFFFFFF);
-            p.setShader(new RadialGradient(lx, ly + s(10), c1.width() * 0.6f, new int[]{al(0xB3FFE0A8, e4), al(0x33FFB86B, e4), 0}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            p.setShader(new RadialGradient(lx, ly + s(10), c1.width() * (0.45f + 0.15f * glow), new int[]{al(0xB3FFE0A8, e4 * glow), al(0x33FFB86B, e4 * glow), 0}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(c1, p);
             p.setShader(null);
         }
@@ -640,7 +668,7 @@ final class NewFaces {
         c.drawOval(r, p);
         c.restoreToCount(cs);
         text(c, "Linterna", c1.left + s(16), c1.bottom - s(34), s(13), pp5, al(wht, e4), Paint.Align.LEFT, c1.width() - s(56));
-        text(c, torchOn ? "Encendida" : "Apagada", c1.left + s(16), c1.bottom - s(19), s(9), pp4, al(soft, e4), Paint.Align.LEFT, c1.width() - s(56));
+        text(c, torchId == null && torchWatched ? "No disponible" : torchOn ? "Encendida" : "Apagada", c1.left + s(16), c1.bottom - s(19), s(9), pp4, al(soft, e4), Paint.Align.LEFT, c1.width() - s(56));
         vToggle(c, c1.right - s(22), c1.bottom - s(36), torchOn, orange, e4);
         v.reg(c1.left, c1.top, c1.right, c1.bottom, A_TORCH);
         c.restoreToCount(sv);
@@ -651,13 +679,36 @@ final class NewFaces {
         shadow(c, c2, rad, al(0x33000000, e5), s(6));
         p.setColor(al(0xFFFBF3EE, e5));
         c.drawRoundRect(c2, rad, rad, p);
-        boolean hasAl = dt.alarm != null && !dt.alarm.isEmpty();
+        boolean hasAl = dt.alarmTime != null && !dt.alarmTime.isEmpty();
         text(c, "Alarma", c2.left + s(18), c2.top + s(34), s(13), pp6, al(dark, e5), Paint.Align.LEFT, 0);
-        text(c, hasAl ? dt.alarm : "--:--", c2.left + s(18), c2.top + s(78), s(26), pp6, al(dark, e5), Paint.Align.LEFT, c2.width() - s(30));
-        text(c, hasAl ? "Próxima" : "Sin alarma", c2.left + s(18), c2.top + s(96), s(9.5f), pp4, al(0x991C1410, e5), Paint.Align.LEFT, 0);
-        text(c, hasAl ? "Activa" : "Apagada", c2.left + s(18), c2.bottom - s(22), s(9.5f), pp4, al(0x991C1410, e5), Paint.Align.LEFT, 0);
-        hToggle(c, c2.right - s(34), c2.bottom - s(26), hasAl, orange, e5);
+        if (hasAl) {
+            float tw = text(c, dt.alarmTime, c2.left + s(18), c2.top + s(78), s(28), pp6, al(dark, e5), Paint.Align.LEFT, c2.width() - s(60));
+            if (dt.alarmAmPm != null && !dt.alarmAmPm.isEmpty())
+                text(c, dt.alarmAmPm, c2.left + s(22) + tw, c2.top + s(78), s(11), pp5, al(0x991C1410, e5), Paint.Align.LEFT, 0);
+            text(c, dt.alarmDay, c2.left + s(18), c2.top + s(97), s(10), pp4, al(0x991C1410, e5), Paint.Align.LEFT, c2.width() - s(30));
+        } else {
+            text(c, "--:--", c2.left + s(18), c2.top + s(78), s(28), pp6, al(0x401C1410, e5), Paint.Align.LEFT, 0);
+            text(c, "Sin alarmas próximas", c2.left + s(18), c2.top + s(97), s(10), pp4, al(0x991C1410, e5), Paint.Align.LEFT, c2.width() - s(30));
+        }
+        // estado con punto y botón redondo para crear una alarma nueva
+        float sy = c2.bottom - s(22);
+        if (hasAl) {
+            p.setColor(al(orange, e5));
+            c.drawCircle(c2.left + s(21), sy - s(3.2f), s(3.2f), p);
+        }
+        text(c, hasAl ? "Activa" : "Ninguna", c2.left + s(hasAl ? 29 : 18), sy, s(9.5f), pp4, al(0x991C1410, e5), Paint.Align.LEFT, c2.width() - s(80));
+        float pbx = c2.right - s(30), pby = c2.bottom - s(28), pbr = s(15);
+        p.setColor(al(hasAl ? 0x1A1C1410 : orange, e5));
+        c.drawCircle(pbx, pby, pbr, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(s(1.8f));
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(al(hasAl ? dark : wht, e5));
+        c.drawLine(pbx - s(5.5f), pby, pbx + s(5.5f), pby, p);
+        c.drawLine(pbx, pby - s(5.5f), pbx, pby + s(5.5f), p);
+        p.setStyle(Paint.Style.FILL);
         v.reg(c2.left, c2.top, c2.right, c2.bottom, HomeStylesView.A_CLOCK);
+        v.reg(pbx - pbr - s(8), pby - pbr - s(8), pbx + pbr + s(8), pby + pbr + s(8), A_ALARM_ADD);
         v.floorAt(c2.left, c2.top, c2.right);
         c.restoreToCount(sv);
 
@@ -666,14 +717,17 @@ final class NewFaces {
         sv = pieceIn(c, e6, c3.centerX(), c3.centerY(), s(30));
         shadow(c, c3, rad, al(0x33000000, e6), s(6));
         p.setColor(0xFFFFFFFF);
-        p.setShader(new LinearGradient(c3.left, c3.top, c3.right, c3.bottom, al(dt.wifiOn ? 0xFFF7D2BC : 0xFFD9CCC4, e6), al(dt.wifiOn ? 0xFFE39A77 : 0xFFA9978D, e6), Shader.TileMode.CLAMP));
+        boolean wOn = dt.wifiOn || dt.wifiLinked;
+        p.setShader(new LinearGradient(c3.left, c3.top, c3.right, c3.bottom, al(wOn ? 0xFFF7D2BC : 0xFFD9CCC4, e6), al(wOn ? 0xFFE39A77 : 0xFFA9978D, e6), Shader.TileMode.CLAMP));
         c.drawRoundRect(c3, rad, rad, p);
         p.setShader(null);
         p.setColor(al(0x66FFFFFF, e6));
         c.drawCircle(c3.left + s(32), c3.top + s(34), s(16), p);
-        wifiGlyph(c, c3.left + s(32), c3.top + s(35), s(18), al(dt.wifiOn ? 0xFFFFFFFF : 0xCC3A2A22, e6));
+        wifiGlyph(c, c3.left + s(32), c3.top + s(35), s(18), al(wOn ? 0xFFFFFFFF : 0xCC3A2A22, e6));
         text(c, "Wi-Fi", c3.left + s(18), c3.bottom - s(38), s(14), pp6, al(dark, e6), Paint.Align.LEFT, 0);
-        text(c, dt.wifiOn ? "Conectado" : "Apagado", c3.left + s(18), c3.bottom - s(22), s(9.5f), pp4, al(0x991C1410, e6), Paint.Align.LEFT, 0);
+        String wl = dt.wifiLinked ? (dt.wifiName != null && !dt.wifiName.isEmpty() ? dt.wifiName : "Conectado") : wOn ? "Encendido · sin red" : "Apagado";
+        text(c, wl, c3.left + s(18), c3.bottom - s(22), s(9.5f), pp4, al(0x991C1410, e6), Paint.Align.LEFT, c3.width() - s(80));
+        hToggle(c, c3.right - s(34), c3.bottom - s(26), wOn, orange, e6);
         v.reg(c3.left, c3.top, c3.right, c3.bottom, HomeStylesView.A_WIFI);
         v.floorAt(c3.left, c3.top, c3.right);
         c.restoreToCount(sv);
@@ -698,8 +752,23 @@ final class NewFaces {
         c.drawCircle(kx, ky, kr, p);
         p.setShader(null);
         text(c, dt.batt + "%", kx, ky + kr * 0.22f, kr * 0.58f, pp6, al(dark, e7), Paint.Align.CENTER, kr * 1.6f);
-        text(c, "Batería", c4.left + s(18), c4.bottom - s(22), s(13), pp5, al(wht, e7), Paint.Align.LEFT, c4.width() - s(56));
-        vToggle(c, c4.right - s(22), c4.top + s(40), dt.charging, orange, e7);
+        text(c, "Batería", c4.left + s(18), c4.bottom - s(26), s(13), pp5, al(wht, e7), Paint.Align.LEFT, c4.width() - s(56));
+        if (dt.charging) {
+            float bx0 = c4.right - s(26), by0 = c4.top + s(28);
+            p.setColor(al(orange, e7));
+            c.drawCircle(bx0, by0, s(11), p);
+            path.reset();
+            path.moveTo(bx0 + s(1.5f), by0 - s(7));
+            path.lineTo(bx0 - s(4), by0 + s(1));
+            path.lineTo(bx0 - s(0.2f), by0 + s(1));
+            path.lineTo(bx0 - s(1.5f), by0 + s(7));
+            path.lineTo(bx0 + s(4), by0 - s(1));
+            path.lineTo(bx0 + s(0.2f), by0 - s(1));
+            path.close();
+            p.setColor(al(wht, e7));
+            c.drawPath(path, p);
+        }
+        text(c, dt.charging ? "Cargando" : "Toca para ver el consumo", c4.left + s(18), c4.bottom - s(8), s(8.5f), pp4, al(soft, e7), Paint.Align.LEFT, c4.width() - s(30));
         v.reg(c4.left, c4.top, c4.right, c4.bottom, HomeStylesView.A_BATT);
         c.restoreToCount(sv);
 
@@ -1241,6 +1310,45 @@ final class NewFaces {
     }
 
     static boolean torchOn;
+    static String torchId;
+    private static boolean torchWatched;
+    private static long torchAt = -10_000_000L;
+    private static java.lang.ref.WeakReference<HomeStylesView> torchView;
+
+    /** Sigue el estado real de la linterna (también si la prenden desde el panel rápido). */
+    static void watchTorch(HomeStylesView v) {
+        torchView = new java.lang.ref.WeakReference<>(v);
+        if (torchWatched) return;
+        torchWatched = true;
+        try {
+            android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) v.getContext().getApplicationContext().getSystemService(android.content.Context.CAMERA_SERVICE);
+            for (String id : cm.getCameraIdList()) {
+                android.hardware.camera2.CameraCharacteristics ch = cm.getCameraCharacteristics(id);
+                Boolean fl = ch.get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                Integer face = ch.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING);
+                if (fl != null && fl && (torchId == null || (face != null && face == android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK))) torchId = id;
+            }
+            cm.registerTorchCallback(new android.hardware.camera2.CameraManager.TorchCallback() {
+                @Override
+                public void onTorchModeChanged(String id, boolean enabled) {
+                    if (!id.equals(torchId)) return;
+                    if (torchOn != enabled) torchAt = SystemClock.uptimeMillis();
+                    torchOn = enabled;
+                    HomeStylesView hv = torchView == null ? null : torchView.get();
+                    if (hv != null) hv.invalidate();
+                }
+
+                @Override
+                public void onTorchModeUnavailable(String id) {
+                    if (!id.equals(torchId)) return;
+                    torchOn = false;
+                    HomeStylesView hv = torchView == null ? null : torchView.get();
+                    if (hv != null) hv.invalidate();
+                }
+            }, new android.os.Handler(android.os.Looper.getMainLooper()));
+        } catch (Throwable ignored) {
+        }
+    }
 
     private static void flashGlyph(Canvas c, float cx, float cy, float sz, int col) {
         Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1379,8 +1487,8 @@ final class NewFaces {
         float cy = ty + Wd * 0.105f;
         p.setColor(al(0x2E000000, e2));
         c.drawCircle(mc.centerX(), cy, Wd * 0.05f, p);
-        v.mediaGlyph(c, dt.playing ? 1 : 0, mc.centerX(), cy, Wd * 0.03f, al(ink, e2));
-        v.mediaGlyph(c, 2, mc.left + mc.width() * 0.14f, cy, Wd * 0.022f, al(0x33131110, e2));
+        v.mediaGlyph(c, dt.playing ? 2 : 1, mc.centerX(), cy, Wd * 0.03f, al(ink, e2));
+        v.mediaGlyph(c, 0, mc.left + mc.width() * 0.14f, cy, Wd * 0.022f, al(0x33131110, e2));
         v.mediaGlyph(c, 3, mc.right - mc.width() * 0.14f, cy, Wd * 0.022f, al(0x33131110, e2));
         v.reg(mc.centerX() - Wd * 0.06f, cy - Wd * 0.06f, mc.centerX() + Wd * 0.06f, cy + Wd * 0.06f, HomeStylesView.A_PLAY);
         v.reg(mc.left, cy - Wd * 0.06f, mc.centerX() - Wd * 0.06f, cy + Wd * 0.06f, HomeStylesView.A_PREV);

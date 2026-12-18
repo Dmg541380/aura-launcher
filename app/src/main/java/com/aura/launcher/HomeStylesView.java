@@ -68,7 +68,9 @@ public class HomeStylesView extends View {
         public int notifs;
         public String musicApp;
         // datos extra para las carátulas nuevas
-        public boolean wifiOn, btOn;
+        public boolean wifiOn, btOn, wifiLinked;
+        public String wifiName;
+        public String alarmTime, alarmAmPm, alarmDay;
         public float vol = -1f;
         public String alarm;
         public String[] nApp = new String[0], nTitle = new String[0], nText = new String[0];

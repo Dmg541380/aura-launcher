@@ -572,6 +572,15 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     ConnectivityManager cm;
     ConnectivityManager.NetworkCallback netCb;
+    boolean wifiLinked;
+
+    /** Wi‑Fi encendido o apagado, alarma nueva y Bluetooth: las carátulas se actualizan en vivo. */
+    final BroadcastReceiver sysRx = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            refreshStyled();
+        }
+    };
     boolean online = true;
     long wakeUntil, pausedAt;
     boolean firstResume = true;
@@ -707,6 +716,10 @@ public class MainActivity extends Activity implements Hub.Listener {
         pf.addAction(Intent.ACTION_PACKAGE_REPLACED);
         pf.addDataScheme("package");
         register(pkgRx, pf);
+        IntentFilter sf = new IntentFilter(android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION);
+        sf.addAction(android.app.AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED);
+        sf.addAction(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED);
+        register(sysRx, sf);
 
         watchNetwork();
         Hub.add(this);
@@ -850,6 +863,10 @@ public class MainActivity extends Activity implements Hub.Listener {
             unregisterReceiver(batteryRx);
             unregisterReceiver(timeRx);
             unregisterReceiver(pkgRx);
+        } catch (Exception ignored) {
+        }
+        try {
+            unregisterReceiver(sysRx);
         } catch (Exception ignored) {
         }
         try {
@@ -1055,7 +1072,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         widgets.setListener(new PixelWidgetsView.Listener() {
             @Override
             public void onBattery() {
-                safeStart(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));
+                openBattery();
             }
 
             @Override
@@ -1529,7 +1546,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         batt.addView(battery, new LinearLayout.LayoutParams(dp(34), dp(16)));
         battPct = text("", 13.5f, TXT, "sans-serif-medium");
         batt.addView(battPct, lp(-2, -2, 7, 0, 0, 0));
-        batt.setOnClickListener(v -> safeStart(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)));
+        batt.setOnClickListener(v -> openBattery());
         // inicio minimalista: la batería ya está en los medidores; la píldora no se muestra
         tGear = new GlyphButton(this, GlyphButton.GEAR, null);
         tGear.setShowLabel(false);
@@ -1569,14 +1586,14 @@ public class MainActivity extends Activity implements Hub.Listener {
         gauges.setListener(i -> {
             if (i == 0) openDeviceCare();
             else if (i == 1) safeStart(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
-            else safeStart(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));
+            else openBattery();
         });
         sysCard.addView(gauges, lp(-1, -2, 0, 0, 0, 0));
         page1.addView(sysCard, lp(-1, -2, 8, 0, 8, 10));
         sysCard.setVisibility(View.GONE); // los datos de los anillos se muestran en los 4 círculos
         circles = new HomeCirclesView(this);
         circles.setListener(i -> {
-            if (i == 0) safeStart(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));
+            if (i == 0) openBattery();
             else if (i == 1) openDeviceCare();
             else {
                 AppInfo a = byPkg(i == 2 ? AI[1][0] : AI[0][0]);
@@ -3887,14 +3904,20 @@ public class MainActivity extends Activity implements Hub.Listener {
             NetworkCapabilities c = cm.getNetworkCapabilities(cm.getActiveNetwork());
             online = c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
             wifiOn = online && c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+            wifiLinked = c != null && c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
             netCb = new ConnectivityManager.NetworkCallback() {
                 @Override
                 public void onCapabilitiesChanged(Network n, NetworkCapabilities caps) {
                     boolean v = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
-                    boolean w = v && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+                    boolean wl = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+                    boolean w = v && wl;
                     ui.post(() -> {
                         setOnline(v);
                         setWifi(w);
+                        if (wl != wifiLinked) {
+                            wifiLinked = wl;
+                            refreshStyled();
+                        }
                     });
                 }
 
@@ -3903,6 +3926,10 @@ public class MainActivity extends Activity implements Hub.Listener {
                     ui.post(() -> {
                         setOnline(false);
                         setWifi(false);
+                        if (wifiLinked) {
+                            wifiLinked = false;
+                            refreshStyled();
+                        }
                     });
                 }
             };
@@ -5100,6 +5127,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             dt.wifiOn = wm != null && wm.isWifiEnabled();
         } catch (Exception ignored) {
         }
+        dt.wifiLinked = wifiLinked;
         try {
             android.bluetooth.BluetoothManager bm = (android.bluetooth.BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
             dt.btOn = bm != null && bm.getAdapter() != null && bm.getAdapter().isEnabled();
@@ -5114,10 +5142,36 @@ public class MainActivity extends Activity implements Hub.Listener {
         try {
             android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
             android.app.AlarmManager.AlarmClockInfo ac = am == null ? null : am.getNextAlarmClock();
-            if (ac != null) {
+            alarmShow = ac == null ? null : ac.getShowIntent();
+            if (ac == null) {
+                // algunos relojes viejos solo dejan el texto de la próxima alarma
+                @SuppressWarnings("deprecation")
+                String nf = Settings.System.getString(getContentResolver(), Settings.System.NEXT_ALARM_FORMATTED);
+                if (nf != null && !nf.trim().isEmpty()) {
+                    dt.alarm = nf.trim();
+                    java.util.regex.Matcher mt = java.util.regex.Pattern.compile("(\\d{1,2}:\\d{2})\\s*([aApP]\\.?\\s?[mM]\\.?)?").matcher(nf);
+                    if (mt.find()) {
+                        dt.alarmTime = mt.group(1);
+                        dt.alarmAmPm = mt.group(2) == null ? "" : mt.group(2).replace(".", "").replace(" ", "").toLowerCase(ES);
+                        String rest = nf.substring(0, mt.start()).trim();
+                        dt.alarmDay = rest.isEmpty() ? "Próxima" : rest.substring(0, 1).toUpperCase(ES) + rest.substring(1);
+                    }
+                }
+            } else if (ac.getTriggerTime() > 0) {
                 Date when = new Date(ac.getTriggerTime());
-                String f = DateFormat.is24HourFormat(this) ? "EEE HH:mm" : "EEE h:mm a";
+                boolean h24 = DateFormat.is24HourFormat(this);
+                String f = h24 ? "EEE HH:mm" : "EEE h:mm a";
                 dt.alarm = new SimpleDateFormat(f, ES).format(when).replace(".", "");
+                dt.alarmTime = new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", ES).format(when);
+                dt.alarmAmPm = h24 ? "" : new SimpleDateFormat("a", ES).format(when).replace(".", "").replace(" ", "").toLowerCase(ES);
+                Calendar t0 = Calendar.getInstance(), t1 = Calendar.getInstance();
+                t1.setTime(when);
+                int dd = (t1.get(Calendar.YEAR) - t0.get(Calendar.YEAR)) * 400 + t1.get(Calendar.DAY_OF_YEAR) - t0.get(Calendar.DAY_OF_YEAR);
+                String wd = new SimpleDateFormat("EEEE", ES).format(when);
+                wd = wd.substring(0, 1).toUpperCase(ES) + wd.substring(1);
+                long left = ac.getTriggerTime() - System.currentTimeMillis();
+                String in = left < 3600_000L ? "en " + Math.max(1, left / 60_000L) + " min" : "en " + (left / 3600_000L) + " h " + (left / 60_000L % 60) + " min";
+                dt.alarmDay = (dd == 0 ? "Hoy" : dd == 1 ? "Mañana" : wd + " " + t1.get(Calendar.DAY_OF_MONTH)) + (left < 86_400_000L ? " · " + in : "");
             }
         } catch (Exception ignored) {
         }
@@ -5932,12 +5986,12 @@ public class MainActivity extends Activity implements Hub.Listener {
 
             @Override
             public void onBattery() {
-                safeStart(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));
+                openBattery();
             }
 
             @Override
             public void onClock() {
-                safeStart(new Intent(AlarmClock.ACTION_SHOW_ALARMS));
+                openAlarms();
             }
 
             @Override
@@ -5949,7 +6003,15 @@ public class MainActivity extends Activity implements Hub.Listener {
             public void onSystem(int what) {
                 Intent si;
                 if (what == 0) si = new Intent(Build.VERSION.SDK_INT >= 29 ? Settings.Panel.ACTION_VOLUME : Settings.ACTION_SOUND_SETTINGS);
-                else if (what == 1) si = new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY);
+                else if (what == 1) {
+                    try {
+                        Intent wi = new Intent(Settings.Panel.ACTION_WIFI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(wi);
+                        return;
+                    } catch (Exception e) {
+                        si = new Intent(Settings.ACTION_WIFI_SETTINGS);
+                    }
+                }
                 else if (what == 2) si = new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS);
                 else si = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
                 safeStart(si);
@@ -6854,7 +6916,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         if (low && !lowShouted) {
             lowShouted = true;
             say("¡AAAAH! ¡Me quedo sin batería! 😱 " + pct + "%", 5000,
-                    () -> safeStart(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)));
+                    () -> openBattery());
         }
         if (!low && pct > 20) lowShouted = false;
         if (known && charging && !wasCharging) {
@@ -8045,6 +8107,13 @@ public class MainActivity extends Activity implements Hub.Listener {
                     prefs.edit().putInt("orbitMode", w).apply();
                     if (orbitDrawer != null) orbitDrawer.setMode(w, false);
                 });
+                if (drawerMode() == 3) {
+                    Runnable orbLive = () -> {
+                        if (orbitDrawer != null) orbitDrawer.readSizes();
+                    };
+                    stepRow(b, "Tamaño de los íconos (%)", "orbIcon", 100, 60, 150, 10, "%", orbLive);
+                    stepRow(b, "Tamaño de la esfera (%)", "orbSize", 100, 70, 140, 10, "%", orbLive);
+                }
                 fillSection(1, b);
                 break;
             case "bloqueo":
@@ -10266,6 +10335,62 @@ public class MainActivity extends Activity implements Hub.Listener {
     void register(BroadcastReceiver r, IntentFilter f) {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_EXPORTED);
         else registerReceiver(r, f);
+    }
+
+    /** Pantalla de la próxima alarma que avisó el reloj (abre esa alarma en su app). */
+    static android.app.PendingIntent alarmShow;
+
+    /** Abre la alarma: primero la que avisó el reloj, luego la lista de alarmas, luego el reloj de Samsung o de Google. */
+    void openAlarms() {
+        if (alarmShow != null) {
+            try {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    android.app.ActivityOptions ao = android.app.ActivityOptions.makeBasic();
+                    ao.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                    alarmShow.send(this, 0, null, null, null, null, ao.toBundle());
+                } else alarmShow.send();
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        if (tryStart(new Intent(AlarmClock.ACTION_SHOW_ALARMS))) return;
+        for (String pk : new String[]{"com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock"}) {
+            Intent li = getPackageManager().getLaunchIntentForPackage(pk);
+            if (li != null && tryStart(li)) return;
+        }
+        if (tryStart(new Intent(AlarmClock.ACTION_SET_ALARM))) return;
+        toast("No encontré la app del reloj");
+    }
+
+    /** Crear una alarma nueva en el reloj del teléfono. */
+    void newAlarm() {
+        if (tryStart(new Intent(AlarmClock.ACTION_SET_ALARM))) return;
+        alarmShow = null;
+        openAlarms();
+    }
+
+    boolean tryStart(Intent t) {
+        try {
+            t.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(t);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Uso de batería; si el teléfono no tiene esa pantalla, ahorro de batería o los ajustes. */
+    void openBattery() {
+        Intent[] tries = {new Intent(Intent.ACTION_POWER_USAGE_SUMMARY), new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), new Intent(Settings.ACTION_SETTINGS)};
+        for (Intent t : tries) {
+            try {
+                t.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(t);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        toast("No disponible en este teléfono");
     }
 
     void safeStart(Intent i) {

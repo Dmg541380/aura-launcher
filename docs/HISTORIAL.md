@@ -516,3 +516,17 @@ Reloj de tarjeta, Gato pescador, Columna, Aura de color, Carga (porcentaje en pu
 - Arreglo: el launcher se cerraba al abrir **Asistente**. El orbe dorado de abajo empezaba su entrada con tamaño cero y Android no acepta un degradado de radio cero. Además, si una carátula nueva llegara a fallar al dibujarse, ahora se anota el error y Aura sigue abierta en vez de cerrarse.
 - **Bloques**: sin los botones de linterna y cámara; en su lugar una fila de cinco apps con su nombre (WhatsApp, Cámara, Teléfono, Claude y Nequi). Si una no está instalada se pone otra de tus apps, y todas se cambian con el editor de íconos.
 - **Bloques**: el día, la fecha y la frase de la tarjeta crema son más grandes; entran con un pequeño salto y al tocarlos se tambalean y cambian de frase, como en la 5.0.
+
+## Versión 5.3
+- **Hogar de cristal**: las tarjetas muestran el estado real del teléfono y responden.
+  - **Wi‑Fi**: dice si está conectado, encendido sin red o apagado, y cambia en vivo. Al tocarla se abre el panel de Wi‑Fi de Android (desde Android 10 una app no puede prenderlo o apagarlo sola). Faltaba el permiso para leer el estado del Wi‑Fi, por eso siempre decía apagado.
+  - **Linterna**: el interruptor la enciende y la apaga de verdad, con un brillo que aparece suave, y sigue el estado real aunque la prendas desde el panel rápido.
+  - **Alarma**: muestra la próxima alarma real, el día y cuánto falta; al tocarla abre el reloj.
+  - **Batería**: sin interruptor de adorno; un rayo cuando carga y al tocarla abre el consumo de batería.
+  - **Música**: los botones estaban cambiados (pausa a la izquierda y anterior en el centro). Ahora es anterior, reproducir o pausar y siguiente; la barra se puede tocar para adelantar y la campana abre los avisos.
+- **Ola amarilla**: mismo arreglo en los botones de música.
+
+## Versión 5.4
+- **Hogar de cristal, alarma**: al tocar la tarjeta se abre la misma alarma que va a sonar; si el teléfono no lo permite, se abre la lista de alarmas, luego el Reloj de Samsung, el de Google o el de Android, y si no hay ninguno, la pantalla para crear una. La hora se lee también en teléfonos que no la reportan de la forma normal.
+- **Hogar de cristal, alarma**: el interruptor que no apagaba nada se cambió por un botón **+** para crear una alarma nueva. Sin alarmas muestra "Sin alarmas próximas".
+- **Menú de apps circular**: dos ajustes nuevos en Ajustes › Apps: **Tamaño de los íconos** (60 a 150 %) y **Tamaño de la esfera** (70 a 140 %). Se aplican al momento, en la esfera y en el panal, sin que las burbujas se tapen.

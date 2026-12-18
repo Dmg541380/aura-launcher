@@ -111,9 +111,20 @@ public class OrbitDrawerView extends View {
         touchSlop = vc.getScaledTouchSlop();
         maxFling = vc.getScaledMaximumFlingVelocity();
         mode = Hub.prefs(c).getInt("orbitMode", SPHERE);
+        readSizes();
         morph = mode == COMB ? 1 : 0;
         setClickable(true);
         applyTheme();
+    }
+
+    /** Tamaño de los íconos y de la esfera, en porcentaje (Ajustes › Apps). */
+    private float iconScale = 1f, sizeScale = 1f;
+
+    public void readSizes() {
+        android.content.SharedPreferences p = Hub.prefs(getContext());
+        iconScale = Math.max(0.6f, Math.min(1.5f, p.getInt("orbIcon", 100) / 100f));
+        sizeScale = Math.max(0.7f, Math.min(1.4f, p.getInt("orbSize", 100) / 100f));
+        invalidate();
     }
 
     public void setListener(Listener l) {
@@ -217,7 +228,8 @@ public class OrbitDrawerView extends View {
 
     private Bitmap iconFor(final AppInfo a) {
         // si cambias la forma o el acabado de los íconos, las burbujas se rehacen
-        String look = IconCache.shape + "#" + IconCache.style;
+        final int px = (int) (72 * d * Math.max(1f, iconScale));
+        String look = IconCache.shape + "#" + IconCache.style + "#" + px;
         if (!look.equals(iconKey)) {
             iconKey = look;
             icons.clear();
@@ -229,7 +241,7 @@ public class OrbitDrawerView extends View {
         if (b != null || asked.containsKey(k)) return b;
         asked.put(k, true);
         final String at = look;
-        IconCache.bubble(a, (int) (72 * d), bm -> {
+        IconCache.bubble(a, px, bm -> {
             if (bm != null && at.equals(iconKey)) icons.put(k, bm);
             invalidate();
         });
@@ -260,19 +272,29 @@ public class OrbitDrawerView extends View {
     }
 
     private float sphereR() {
-        return Math.min(getWidth() * 0.4f, (getHeight() - insetTop - insetBottom) * 0.29f);
+        float base = Math.min(getWidth() * 0.4f, (getHeight() - insetTop - insetBottom) * 0.29f);
+        float R = base * sizeScale;
+        // grande se sale un poco por los lados, como un globo que giras con el dedo
+        float max = Math.min(getWidth() * 0.6f, (getHeight() - insetTop - insetBottom) * 0.37f);
+        return Math.max(base * 0.6f, Math.min(max, R));
     }
 
     /** Tamaño de la burbuja de adelante: deja aire entre vecinas, como en el reloj. */
     private float sphereIcon() {
+        return iconAt(sphereR());
+    }
+
+    private float iconAt(float R) {
         int n = Math.max(1, apps.size());
-        float R = sphereR();
-        float s = (float) Math.sqrt(4 * Math.PI / n) * R * 0.6f;
-        return Math.max(26 * d, Math.min(getWidth() * 0.15f, s));
+        float gap = (float) Math.sqrt(4 * Math.PI / n) * R, s = gap * 0.6f;
+        float big = Math.max(26 * d, Math.min(getWidth() * 0.15f, s)) * iconScale;
+        // aunque los agrandes, las burbujas de adelante no se tapan entre sí
+        return Math.max(20 * d, Math.min(big, Math.max(gap * 0.72f, 26 * d)));
     }
 
     private float combCell() {
-        return Math.min(getWidth() / 4.4f, 86 * d);
+        // el panal se abre un poco con íconos grandes para que no se encimen
+        return Math.min(getWidth() / 4.4f, 86 * d) * iconScale;
     }
 
     private void rotate(float yaw, float pitch) {
@@ -379,7 +401,7 @@ public class OrbitDrawerView extends View {
 
         float CX = cx(), CY = cy(), R = sphereR(), base = sphereIcon(), cell = combCell();
         float W = getWidth(), H = getHeight();
-        float fish = Math.min(W, H - insetTop - insetBottom) * 0.5f;
+        float fish = Math.min(W, H - insetTop - insetBottom) * 0.5f * sizeScale;
         for (int i = 0; i < n; i++) {
             // esfera
             float x = rot[0] * ux[i] + rot[1] * uy[i] + rot[2] * uz[i];
