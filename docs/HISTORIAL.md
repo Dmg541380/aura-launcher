@@ -489,3 +489,30 @@ Reloj de tarjeta, Gato pescador, Columna, Aura de color, Carga (porcentaje en pu
 - AMOLED rehecho sin dañar los skins: ya no se invierte nada de color. Estilos oscuros: solo su color de fondo pasa a negro puro. Estilos claros de interfaz (5, 7, 15, 16, 19, 20): se voltean solo los grises (blanco → negro, texto oscuro → claro) y todo lo que tiene color queda igual. Árbol y búho, Calendario café y Árbol en la niebla usan versiones nocturnas de sus imágenes (l0k, l8k, l22k); el Gato pescador usa su versión oscura. Las fotos oscuras (Dunas, Conejo, Montañas, Hojas, Pájaro, Verde) se dejan intactas.
 - Llamada sobre otras apps: ventana a todo el ancho y la isla centrada con la pantalla (antes quedaba corrida a la izquierda); en llamada la isla es más grande (248 dp) y siempre centrada. Vista previa en Ajustes con botones Reposo / Música / Llamada / Entrante (empieza en Música, que es como más se ve en el inicio).
 - Saludo: al volver al inicio o prender el bloqueo (cada 10 min como mucho) la isla se estira y escribe "¡Hola, Diego!" mientras Auri saluda; tocar la isla en reposo saluda y luego abre la música. En llamada, tocar la isla la abre: iniciales, nombre, tiempo grande y botón rojo para colgar (tocar el resto abre la llamada); se cierra sola a los 6 s.
+
+## Versión 5.0
+- **Modo claro y modo oscuro** para toda la interfaz (Ajustes, menús, hojas y diálogos), con transición circular. Ajustes › Estilo › Modo de la interfaz: Oscuro, Claro o Automático (sigue al sistema).
+- **Editor de íconos por carátula**: mantén presionado un ícono de la carátula (o Ajustes › Inicio › Editar íconos de esta carátula). Cambia la app de cada acceso, pon una foto de la galería, un ícono de cualquier paquete instalado (con buscador) o el ícono original; elige el aspecto de todos (Aura, Originales o Paquete) y el tamaño de 70 % a 150 %. Los cambios se ven en vivo detrás de la hoja.
+- **Isla dinámica con forma**: Píldora, Círculo, Muesca o Gota, con redondeo, tamaño del círculo y orejas de la muesca ajustables (Ajustes › Isla).
+- **Menú de apps cursivo**: lista vertical sobre el fondo difuminado, día de la semana en letra cursiva, hora · fecha · batería e íconos de línea con el nombre al lado.
+- **Menú de apps circular**: burbujas que crecen en el centro y se achican en los bordes, en forma de esfera o de panal; se arrastra con el dedo y sigue con inercia.
+- Los cuatro menús (Rueda, Lista, Cursiva, Circular) se eligen en Ajustes › Apps › Menú de apps. El fondo del inicio se difumina de verdad al abrirlos (Android 12 o más nuevo).
+- **Cuatro carátulas nuevas**, dibujadas sin fotos y con entrada animada: Hogar de cristal (tarjetas de vidrio esmerilado sobre luces cálidas, música, Wi‑Fi, Bluetooth, batería en dial y alarma), Asistente (semana, 4 tareas que se tachan al tocarlas y se editan manteniendo presionado, idea del día y dock en píldora), Bloques (hora enorme que rueda dígito a dígito, frase y batería por segmentos) y Ola amarilla (ola que se mueve al tocar, clima, música y batería).
+- **Bloqueo "Año en colores"**: cada día del año es un punto del color de su mes; los días vividos se encienden en una onda que sale desde hoy, el día de hoy respira unos segundos, y abajo van los días restantes y el % del año.
+- Memoria: las capas de vidrio se guardan a media resolución y se sueltan cuando Android pide memoria.
+- Incluye todo lo de la 4.1: Auri pregunta tu nombre la primera vez, aviso de versión nueva (Ajustes › Acerca de › Buscar actualización), "by: Diego García" en la presentación y en Acerca de, y el ahorro de batería en notificaciones y barra de velocidad.
+
+## Versión 5.1
+- **Menú circular**: los íconos ya no salen cuadrados. Cada burbuja se recorta con la forma elegida en el editor de íconos (círculo, squircle, etc.) y el cambio de estilo se ve también ahí. Nuevo botón de **búsqueda** abajo para encontrar una app al instante.
+- **Bloques** rehecho: bloque superior vino oscuro con la hora en números finos, altos y condensados del mismo tono; tarjeta crema plana con día en negrita, fecha y frase; zona verde petróleo con batería en texto y barra delgada, accesos de línea y botones redondos de linterna y cámara.
+- **Ola amarilla** rehecha: fondo oscuro, forma amarilla con pestaña unida en curva (rebota como gelatina al tocarla), hora negra gruesa, tarjetas doradas de clima y música, píldora de batería, panel gris inferior y dock.
+- **Asistente** rehecho: fondo café, marca AURA, saludo grande, fecha, cuatro pétalos (Agenda, Notas, Idea del día, Tareas) que se unen en el centro y fila de botones con orbe dorado.
+- **Hogar de cristal** rehecho: saludo, chips (Hoy, Música, Clima), tarjeta de música de cristal, linterna con lámpara que se enciende, alarma, Wi‑Fi, batería en dial y barra inferior de cristal.
+- **Menú cursivo**: panel esmerilado a la izquierda sobre el fondo, día en cursiva grande, íconos y nombres con las proporciones de la referencia; tocar fuera del panel lo cierra.
+- **Bloqueo "Año en colores"**: hora grande gris, fecha arriba, cuadrícula de 14 columnas con estrellas en los festivos de Colombia, hoy como anillo, frase en dos colores y botones redondos de linterna y cámara.
+- Arreglo: algunas tarjetas con degradado se veían transparentes (la tarjeta amarilla y el fondo del Asistente); ahora salen sólidas.
+
+## Versión 5.2
+- Arreglo: el launcher se cerraba al abrir **Asistente**. El orbe dorado de abajo empezaba su entrada con tamaño cero y Android no acepta un degradado de radio cero. Además, si una carátula nueva llegara a fallar al dibujarse, ahora se anota el error y Aura sigue abierta en vez de cerrarse.
+- **Bloques**: sin los botones de linterna y cámara; en su lugar una fila de cinco apps con su nombre (WhatsApp, Cámara, Teléfono, Claude y Nequi). Si una no está instalada se pone otra de tus apps, y todas se cambian con el editor de íconos.
+- **Bloques**: el día, la fecha y la frase de la tarjeta crema son más grandes; entran con un pequeño salto y al tocarlos se tambalean y cambian de frase, como en la 5.0.

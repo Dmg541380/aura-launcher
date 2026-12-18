@@ -19,6 +19,7 @@ public class SpeedBarView extends View {
     private final Path p = new Path();
     private final RectF r = new RectF();
     private float frac = 0.05f, target = 0.05f, phase;
+    private long lastT;
     private boolean running;
 
     public SpeedBarView(Context c) {
@@ -56,7 +57,11 @@ public class SpeedBarView extends View {
         r.set(0, 0, w, h);
         c.drawRoundRect(r, rad, rad, track);
 
-        frac += (target - frac) * 0.05f;
+        // 30 fps bastan para una barra de velocidad; el paso se escala con el tiempo real
+        long now = android.os.SystemClock.uptimeMillis();
+        float k = lastT == 0 ? 1f : Math.min(4f, (now - lastT) / 16.67f);
+        lastT = now;
+        frac += (target - frac) * Math.min(1f, 0.05f * k);
         float fw = Math.max(h, w * frac);
 
         clip.reset();
@@ -82,7 +87,9 @@ public class SpeedBarView extends View {
         head.setAlpha((int) (150 + 90 * Math.sin(phase / dp(14))));
         c.drawCircle(fw - rad, rad, rad * 0.45f, head);
 
-        phase += dp(0.5f) + frac * dp(3.2f);
-        if (running) postInvalidateOnAnimation();
+        phase += (dp(0.5f) + frac * dp(3.2f)) * k;
+        if (phase > 1e6f) phase %= h * 1.6f;
+        if (running && isShown()) postInvalidateDelayed(33);
+        else lastT = 0;
     }
 }

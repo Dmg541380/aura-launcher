@@ -323,8 +323,9 @@ final class GlassHome {
         }
         for (int i = 0; i < 20; i++) {
             HomeStylesView.Slot sl = v.slot(i);
-            key.append('|').append(sl == null || !sl.ok ? "-" : sl.pkg + sl.label + (sl.icon != null ? sl.icon.hashCode() : 0));
+            key.append('|').append(sl == null || !sl.ok ? "-" : sl.pkg + sl.label + (sl.icon != null ? sl.icon.hashCode() : 0) + "c" + (sl.custom != null ? sl.custom.hashCode() : 0));
         }
+        key.append("|k").append(v.iconK);
         String kk = key.toString();
         if (layer == null || layer.isRecycled() || !kk.equals(layerKey) || layer.getWidth() != (int) W || layer.getHeight() != (int) H) {
             try {

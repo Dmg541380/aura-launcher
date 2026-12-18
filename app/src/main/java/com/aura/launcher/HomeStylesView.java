@@ -40,6 +40,8 @@ public class HomeStylesView extends View {
 
     public static class Slot {
         public Bitmap icon, color;
+        /** Ícono propio de esta carátula (galería, paquete de otra app u original); null = el de Aura. */
+        public Bitmap custom;
         public int badge;
         public boolean mono, ok = true;
         public String label = "";
@@ -56,7 +58,7 @@ public class HomeStylesView extends View {
         public String weatherDesc = "";
         public int batt = 100;
         public boolean charging;
-        public String name = "DIEGO G";
+        public String name = "";
         public String title, artist;
         public boolean playing;
         public Bitmap art;
@@ -77,7 +79,7 @@ public class HomeStylesView extends View {
 
     /** Cuántos accesos tiene cada estilo (los nuevos traen más). */
     public static int slotCount(int st) {
-        final int[] n = {4, 7, 20, 9, 12, 6, 3, 9, 10, 4, 6, 4, 9, 7, 9, 12, 20};
+        final int[] n = {4, 7, 20, 9, 12, 6, 3, 9, 10, 4, 6, 4, 9, 7, 9, 12, 20, 4, 5, 5, 5};
         return st >= 30 && st < 30 + n.length ? n[st - 30] : 8;
     }
 
@@ -134,6 +136,10 @@ public class HomeStylesView extends View {
                 return;
             }
         }
+        if (downA >= NewFaces.A_TASK && downA < NewFaces.A_TASK + 10) {
+            listener.onWidgetLong(downA - NewFaces.A_TASK);
+            return;
+        }
         if (downA >= 0 && downA < 20) listener.onSlotLong(downA);
         else if (downA == A_NAME) listener.onNameLong();
         else listener.onLong();
@@ -159,8 +165,65 @@ public class HomeStylesView extends View {
     }
 
     public void setStyle(int s) {
+        if (s != style) playEnter();
         style = s;
         invalidate();
+    }
+
+    // ───────── ayudas para las carátulas de NewFaces ─────────
+
+    long enterAt = SystemClock.uptimeMillis();
+
+    /** Repite la entrada animada de la carátula (al volver al inicio o al elegirla). */
+    public void playEnter() {
+        enterAt = SystemClock.uptimeMillis();
+        invalidate();
+    }
+
+    /** Avance 0→1 de una pieza de la entrada, con suavizado; sigue pidiendo cuadros mientras dure. */
+    float enter(long delay, long dur) {
+        // las miniaturas del selector se dibujan fuera de pantalla: siempre completas
+        if (!isAttachedToWindow()) return 1f;
+        float t = (SystemClock.uptimeMillis() - enterAt - delay) / (float) dur;
+        if (t < 1f) postInvalidateOnAnimation();
+        if (t <= 0f) return 0f;
+        if (t >= 1f) return 1f;
+        float q = 1f - t;
+        return 1f - q * q * q * q;
+    }
+
+    void appButton(Canvas c, int i, float cx, float cy, float size) {
+        cicon(c, i, cx, cy, size);
+        slotReg(i, cx, cy, Math.max(size * 0.6f, d * 22));
+    }
+
+    void appGlyph(Canvas c, int i, float cx, float cy, float size, int col) {
+        glyphIcon(c, i, cx, cy, size, col);
+        slotReg(i, cx, cy, Math.max(size * 0.8f, d * 22));
+    }
+
+    void mediaGlyph(Canvas c, int kind, float cx, float cy, float s, int col) {
+        glyph(c, kind, cx, cy, s, col);
+    }
+
+    void floorAt(float l, float top, float rr) {
+        floor(l, top, rr);
+    }
+
+    float musicProgress() {
+        return progress();
+    }
+
+    String musicLine() {
+        return musicTitle();
+    }
+
+    String musicSubLine() {
+        return musicSub();
+    }
+
+    String clockText() {
+        return timeStr();
     }
 
     public int getStyle() {
@@ -199,7 +262,7 @@ public class HomeStylesView extends View {
     static final float[] STYLE_U = {1, 0.95f, 1, 1, 0.9f, 0.92f, 1, 0.88f, 1, 1,
             1, 1, 0.82f, 0.92f, 1, 0.85f, 1, 1, 1, 1,
             0.9f, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
     private float dp(float v) {
         return v * d * u * (style >= 0 && style < STYLE_U.length ? STYLE_U[style] : 1f);
@@ -281,14 +344,36 @@ public class HomeStylesView extends View {
      * pizarra (el mismo en todas las carátulas). col solo tiñe el punto de un acceso vacío.
      */
     private void icon(Canvas c, int i, float cx, float cy, float size, int col) {
-        float dd = Math.max(size * 1.3f, d * 34f);
+        float dd = Math.max(size * 1.3f, d * 34f) * iconK;
         Slot s = slot(i);
         if (s == null || !s.ok) {
             p.setColor(al(col, 0.3f));
             c.drawCircle(cx, cy, dd * 0.1f, p);
             return;
         }
-        IconPack.button(c, s.pkg, s.label, s.cat, s.icon, s.mono, cx, cy, dd);
+        if (s.custom != null) custom(c, s.custom, cx, cy, dd * 0.92f);
+        else IconPack.button(c, s.pkg, s.label, s.cat, s.icon, s.mono, cx, cy, dd);
+    }
+
+    /** Tamaño de los íconos de esta carátula (editor de íconos), 1 = el del diseño. */
+    float iconK = 1f;
+
+    public void setIconScale(float k) {
+        iconK = Math.max(0.5f, Math.min(1.8f, k));
+        invalidate();
+    }
+
+    private final RectF customR = new RectF();
+    private final Paint customP = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
+    /** Ícono propio con una sombra suave para que se lea sobre cualquier fondo. */
+    private void custom(Canvas c, Bitmap b, float cx, float cy, float size) {
+        if (b.isRecycled()) return;
+        float h = size / 2f;
+        p.setColor(0x26000000);
+        c.drawCircle(cx, cy + size * 0.05f, h * 0.9f, p);
+        customR.set(cx - h, cy - h, cx + h, cy + h);
+        c.drawBitmap(b, null, customR, customP);
     }
 
     /** Solo el glifo del paquete (para baldosas o fondos de color que ya trae el diseño). */
@@ -299,17 +384,19 @@ public class HomeStylesView extends View {
             c.drawCircle(cx, cy, size * 0.12f, p);
             return;
         }
-        IconPack.mark(c, s.pkg, s.label, s.cat, s.icon, s.mono, false, cx, cy, size * 1.15f, col);
+        if (s.custom != null) custom(c, s.custom, cx, cy, size * 1.05f * iconK);
+        else IconPack.mark(c, s.pkg, s.label, s.cat, s.icon, s.mono, false, cx, cy, size * 1.15f * iconK, col);
     }
 
     /** Ícono solo de contorno (sin disco), como en las referencias de línea fina. */
     private void lineSlotF(Canvas c, int i, float fx, float fy, float fsize, int col) {
-        float cx = X(fx), cy = Y(fy), sz = S(fsize);
+        float cx = X(fx), cy = Y(fy), sz = S(fsize) * iconK;
         Slot sl = slot(i);
         if (sl == null || !sl.ok) {
             p.setColor(al(col, 0.3f));
             c.drawCircle(cx, cy, sz * 0.1f, p);
-        } else IconPack.mark(c, sl.pkg, sl.label, sl.cat, sl.icon, sl.mono, true, cx, cy, sz * 1.1f, col);
+        } else if (sl.custom != null) custom(c, sl.custom, cx, cy, sz * 1.05f);
+        else IconPack.mark(c, sl.pkg, sl.label, sl.cat, sl.icon, sl.mono, true, cx, cy, sz * 1.1f, col);
         slotReg(i, cx, cy, Math.max(sz * 0.8f, d * 22));
     }
 
@@ -317,7 +404,7 @@ public class HomeStylesView extends View {
     static boolean takesPhoto(int st) {
         switch (st) {
             case 6: case 8: case 9: case 11: case 17: case 18: case 19: case 20: case 21: case 23: case 24:
-            case 28: case 31: case 33: case 34: case 35: case 36: case 37: case 38: case 39: case 41: case 42: case 46:
+            case 28: case 31: case 33: case 34: case 35: case 36: case 37: case 38: case 39: case 41: case 42: case 46: case 47:
                 return true;
         }
         return false;
@@ -538,6 +625,21 @@ public class HomeStylesView extends View {
             case 44: drawDotList(c); break;
             case 45: drawThursday(c); break;
             case 46: GlassHome.draw(this, c); break;
+            case 47: case 48: case 49: case 50: {
+                // si una carátula nueva falla al dibujar, se avisa en el registro y el launcher sigue vivo
+                int sv = c.save();
+                try {
+                    if (style == 47) NewFaces.home(this, c);
+                    else if (style == 48) NewFaces.assistant(this, c);
+                    else if (style == 49) NewFaces.blocks(this, c);
+                    else NewFaces.wave(this, c);
+                } catch (RuntimeException e) {
+                    android.util.Log.e("Aura", "carátula " + style, e);
+                } finally {
+                    c.restoreToCount(sv);
+                }
+                break;
+            }
             default:
                 drawBubbles(c);
         }
@@ -1493,6 +1595,12 @@ public class HomeStylesView extends View {
         return f.isEmpty() ? "" : f.substring(0, 1).toUpperCase() + f.substring(1).toLowerCase();
     }
 
+    /** prefijo + primer nombre, o nada si aún no hay nombre. */
+    private String fnOr(String pre) {
+        String f = firstName();
+        return f.isEmpty() ? "" : pre + f;
+    }
+
     private String greeting() {
         return data.hour < 12 ? "Buenos días" : data.hour < 19 ? "Buenas tardes" : "Buenas noches";
     }
@@ -1727,7 +1835,8 @@ public class HomeStylesView extends View {
         if (s == null || !s.ok) {
             p.setColor(0x55FFFFFF);
             c.drawCircle(cx, cy, R * 0.16f, p);
-        } else IconPack.button(c, s.pkg, s.label, s.cat, s.icon, s.mono, cx, cy, R * 2f);
+        } else if (s.custom != null) custom(c, s.custom, cx, cy, R * 1.84f * iconK);
+        else IconPack.button(c, s.pkg, s.label, s.cat, s.icon, s.mono, cx, cy, R * 2f * iconK);
         slotReg(i, cx, cy, Math.max(R, d * 22));
     }
 
@@ -1977,7 +2086,7 @@ public class HomeStylesView extends View {
         // saludo y hora en baldosas
         glass(c, 0.12f, 0.325f, 0.88f, 0.405f, 0.01f, tile);
         initials(c, X(0.2f), Y(0.365f), S(0.06f), acc, wht);
-        tx(c, "Hola, " + firstName(), 0.29f, 0.36f, 0.028f, bold, wht, Paint.Align.LEFT, 0);
+        tx(c, "Hola" + fnOr(", "), 0.29f, 0.36f, 0.028f, bold, wht, Paint.Align.LEFT, 0);
         tx(c, greeting(), 0.29f, 0.377f, 0.024f, reg, 0xBBFFFFFF, Paint.Align.LEFT, 0);
         regF(0.12f, 0.325f, 0.53f, 0.405f, A_NAME);
         for (int k = 0; k < 2; k++) {
@@ -2374,7 +2483,7 @@ public class HomeStylesView extends View {
         c.drawCircle(X(0.7475f), Y(0.366f), S(0.01f), st);
         r.set(X(0.7475f) - S(0.02f), Y(0.372f), X(0.7475f) + S(0.02f), Y(0.372f) + S(0.03f));
         c.drawArc(r, 180, 180, false, st);
-        String hi = "¡Hola " + firstName() + "!";
+        String hi = "¡Hola" + fnOr(" ") + "!";
         tx(c, hi, 0.7475f, 0.4f, txShrink(hi, 0.033f, bold, 0, 0.27f), bold, ink, Paint.Align.CENTER, 0);
         regF(0.6f, 0.355f, 0.895f, 0.41f, A_NAME);
         r.set(X(0.7475f) - S(0.016f), Y(0.425f), X(0.7475f) + S(0.016f), Y(0.425f) + S(0.03f));
@@ -2694,7 +2803,7 @@ public class HomeStylesView extends View {
         c.drawRect(0, 0, W, H, p);
         p.setShader(null);
         int wht = 0xFFFFFFFF, soft = 0xCCFFFFFF;
-        tx(c, "¡Hola " + firstName() + "!... " + greeting(), 0.5f, 0.178f, 0.03f, reg, soft, Paint.Align.CENTER, 0);
+        tx(c, "¡Hola" + fnOr(" ") + "!... " + greeting(), 0.5f, 0.178f, 0.03f, reg, soft, Paint.Align.CENTER, 0);
         r.set(X(0.31f), Y(0.198f), X(0.69f), Y(0.242f));
         st(wht, S(0.006f));
         c.drawRoundRect(r, r.height() / 2, r.height() / 2, st);
@@ -2764,7 +2873,7 @@ public class HomeStylesView extends View {
 
     private void drawTealBody(Canvas c) {
         float cx = W / 2f, y = H * 0.17f;
-        t(c, "¡Hola, " + firstName() + "! " + greeting(), cx, y, 8.5f, reg, 0xFFFFFFFF, Paint.Align.CENTER, 0);
+        t(c, "¡Hola" + fnOr(", ") + "! " + greeting(), cx, y, 8.5f, reg, 0xFFFFFFFF, Paint.Align.CENTER, 0);
         rrS(c, cx - dp(46), y + dp(10), cx + dp(46), y + dp(32), dp(11), 0xFFFFFFFF, dp(1.4f));
         t(c, "Google", cx - dp(8), y + dp(26), 11, bold, 0xFFFFFFFF, Paint.Align.CENTER, 0);
         st.setStrokeWidth(dp(1.3f));
@@ -3284,7 +3393,7 @@ public class HomeStylesView extends View {
         String desc = data.hasWeather && data.weatherDesc != null ? data.weatherDesc.toUpperCase() : "CLIMA";
         float wsz = txShrink(desc, 0.026f, mono, 0, 0.3f);
         tx(c, txFit(desc, wsz, mono, 0, 0.3f), 0.734f, 0.7605f, wsz, mono, 0xFF555555, Paint.Align.CENTER, 0);
-        tx(c, (data.name == null ? "DIEGO G" : data.name), 0.734f, 0.7745f, 0.02f, mono, red, Paint.Align.CENTER, 0.05f);
+        tx(c, (data.name == null ? "" : data.name), 0.734f, 0.7745f, 0.02f, mono, red, Paint.Align.CENTER, 0.05f);
         regF(0.54f, 0.62f, 0.94f, 0.79f, A_WEATHER);
         // flecha a las apps y dock
         st(white, S(0.006f));
@@ -3383,6 +3492,7 @@ public class HomeStylesView extends View {
                 downA = actionAt(x, y);
                 downX = x;
                 downY = y;
+                if (style == 50) NewFaces.kick(this);
                 longFired = false;
                 ui.postDelayed(longRun, 480);
                 return true;
@@ -3400,6 +3510,10 @@ public class HomeStylesView extends View {
                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 if (a == GlassHome.A_DICE) {
                     GlassHome.roll(this);
+                    return true;
+                }
+                if (a >= NewFaces.A_BASE && a < NewFaces.A_BASE + 100) {
+                    NewFaces.tap(this, a);
                     return true;
                 }
                 if (a >= GlassHome.A_WTAP && a < GlassHome.A_WTAP + 64) {
@@ -3600,7 +3714,8 @@ public class HomeStylesView extends View {
             c.drawCircle(cx, cy, size * 0.08f, p);
             return;
         }
-        IconPack.button(c, s.pkg, s.label, s.cat, s.icon, s.mono, cx, cy, size);
+        if (s.custom != null) custom(c, s.custom, cx, cy, size * 0.92f * iconK);
+        else IconPack.button(c, s.pkg, s.label, s.cat, s.icon, s.mono, cx, cy, size * iconK);
     }
 
     private void cslotF(Canvas c, int i, float fx, float fy, float fsize) {
@@ -3763,7 +3878,7 @@ public class HomeStylesView extends View {
         circF(c, 0.268f, 0.355f, 0.08f, 0xFFF4F5F8);
         circF(c, 0.268f, 0.355f, 0.062f, 0xFFE3E7EE);
         fx(c, initialsOf(data.name), 0.268f, 0.355f + 0.0085f, 0.05f, "montserrat_800", 0xFF3A4150, Paint.Align.CENTER, 0);
-        String hi = "¡Hola, " + firstName() + "!";
+        String hi = "¡Hola" + fnOr(", ") + "!";
         fx(c, hi, 0.268f, 0.43f, fshrink(hi, 0.032f, "montserrat_700", 0, 0.36f), "montserrat_700", ink, Paint.Align.CENTER, 0);
         fx(c, ffit(greeting(), 0.021f, "montserrat_500", 0, 0.36f), 0.268f, 0.447f, 0.021f, "montserrat_500", soft, Paint.Align.CENTER, 0);
         regF(0.065f, 0.265f, 0.47f, 0.495f, A_NAME);
@@ -4350,7 +4465,7 @@ public class HomeStylesView extends View {
         regF(0.19f, 0.29f, 0.85f, 0.37f, A_CAL);
         floor(X(0.215f), Y(0.324f) - txSize(bs) * 0.72f, X(0.215f) + fw(l1, bs, "sharetechmono_400", 0.02f) * W);
         c.drawRect(X(0.215f), Y(0.385f), X(0.24f), Y(0.385f) + S(0.003f), p);
-        String s1 = (data.charging ? "ESTÁS CARGANDO Y LA BATERÍA VA EN" : "HOLA " + firstName().toUpperCase() + ", TU BATERÍA ESTÁ AL");
+        String s1 = (data.charging ? "ESTÁS CARGANDO Y LA BATERÍA VA EN" : "HOLA" + fnOr(" ").toUpperCase() + ", TU BATERÍA ESTÁ AL");
         fx(c, ffit(s1, 0.026f, "montserrat_500", 0, 0.6f), 0.215f, 0.404f, 0.026f, "montserrat_500", wht, Paint.Align.LEFT, 0);
         fx(c, data.batt + "%", 0.215f, 0.418f, 0.026f, "montserrat_500", wht, Paint.Align.LEFT, 0);
         regF(0.19f, 0.39f, 0.85f, 0.425f, A_BATT);
@@ -4752,7 +4867,7 @@ public class HomeStylesView extends View {
         // textos verticales
         String big = (ordinal(data.day) + "  —  " + MES[data.month]).toUpperCase();
         vtext(c, big, 0.618f, 0.39f, 0.044f, "montserrat_700", wht, 0.35f, 0.225f);
-        vtext(c, ("¡Hola, " + firstName() + "!").toUpperCase(), 0.652f, 0.39f, 0.02f, "montserrat_600", 0xFFBDBDBD, 0.5f, 0.225f);
+        vtext(c, ("¡Hola" + fnOr(", ") + "!").toUpperCase(), 0.652f, 0.39f, 0.02f, "montserrat_600", 0xFFBDBDBD, 0.5f, 0.225f);
         vtext(c, data.weekdayShort.replace(".", "").toUpperCase(), 0.727f, 0.245f, 0.044f, "montserrat_700", wht, 0.35f, 0.1f);
         regF(0.57f, 0.16f, 0.76f, 0.4f, A_CAL);
         // Google
@@ -5057,7 +5172,7 @@ public class HomeStylesView extends View {
         circF(c, 0.535f, 0.708f, 0.017f, 0xFF4F7B8C);
         st(wht, S(0.0035f));
         c.drawCircle(X(0.535f), Y(0.708f), S(0.011f), st);
-        String hi = "¡Hola! " + firstName();
+        String hi = ("¡Hola! " + firstName()).trim();
         float hz = Math.max(0.016f, fshrink(hi, 0.022f, "montserrat_700", 0, 0.148f));
         fx(c, ffit(hi, hz, "montserrat_700", 0, 0.148f), 0.575f, 0.66f, hz, "montserrat_700", 0xFF203038, Paint.Align.LEFT, 0);
         fx(c, "disfruta tu", 0.575f, 0.678f, 0.02f, "montserrat_600", wht, Paint.Align.LEFT, 0);

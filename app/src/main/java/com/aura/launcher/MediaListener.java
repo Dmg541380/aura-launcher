@@ -203,6 +203,11 @@ public class MediaListener extends NotificationListenerService {
             long now = System.currentTimeMillis();
             Long last = lastGlow.get(pkg);
             if (last != null && now - last < 2500) return;
+            if (lastGlow.size() > 300) {
+                java.util.Iterator<Map.Entry<String, Long>> it = lastGlow.entrySet().iterator();
+                while (it.hasNext()) if (now - it.next().getValue() > 600_000) it.remove();
+                if (lastGlow.size() > 300) lastGlow.clear();
+            }
             lastGlow.put(pkg, now);
             lastGlow.put(sbn.getKey(), now);
             final int col = appColor(pkg);
@@ -452,7 +457,7 @@ public class MediaListener extends NotificationListenerService {
                 while (pos < Hub.feed.size() && Hub.feed.get(pos).time > f.time) pos++;
                 Hub.feed.add(pos, f);
                 while (Hub.feed.size() > 80) Hub.feed.remove(Hub.feed.size() - 1);
-                Hub.saveFeed(this);
+                Hub.saveFeedLater(this);
             }
 
             if (fresh && !dup) h.post(() -> showCelestial(pkg));

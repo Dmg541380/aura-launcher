@@ -111,7 +111,7 @@ public class PanelHomeView extends View {
 
     private Listener listener;
     private Slot[] slots = new Slot[0];
-    private String time = "--:--", day = "", weekday = "", month = "", weather = "", name = "DIEGO G";
+    private String time = "--:--", day = "", weekday = "", month = "", weather = "", name = "";
     private String title = null, artist = null, track = "";
     private boolean playing;
     private Bitmap art;

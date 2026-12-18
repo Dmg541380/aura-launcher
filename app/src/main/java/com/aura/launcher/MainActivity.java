@@ -120,9 +120,10 @@ public class MainActivity extends Activity implements Hub.Listener {
             {"com.openai.chatgpt", "ChatGPT"},
     };
 
-    static final int TXT = 0xFFF4F6FA;
-    static final int MUTED = 0x99F4F6FA;
-    static final int FAINT = 0x5CF4F6FA;
+    // Aura 5: dependen del modo claro u oscuro (Theme)
+    static int TXT = 0xFFF4F6FA;
+    static int MUTED = 0x99F4F6FA;
+    static int FAINT = 0x5CF4F6FA;
     static final int MINT = 0xFF5CF2B0;
     static final int BLUE = 0xFF7AA2FF;
     static final int RED = 0xFFFF4D5E;
@@ -209,7 +210,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             prefs.edit().putInt("glassLvl", t).apply();
             if (styled != null) styled.invalidate();
         });
-        TextView hd = text("Widgets de cristal", 15, cFg(), "sans-serif-medium");
+        TextView hd = text("Widgets de cristal", 15, uiFg(), "sans-serif-medium");
         hd.setTag("srch:widgets cristal vidrio");
         box.addView(hd, lp(-2, -2, 2, 12, 0, 2));
         TextView hint = text("Toca el color, el tamaño o las flechas; también puedes mantener presionado un widget en el inicio", 12, MUTED, "sans-serif");
@@ -221,16 +222,16 @@ public class MainActivity extends Activity implements Hub.Listener {
             final GlassHome.Wd w = ws.get(i);
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(round(0x10FFFFFF, 16));
+            card.setBackground(round(Theme.ov(0x10FFFFFF), 16));
             card.setPadding(dp(12), dp(10), dp(10), dp(10));
             card.setTag("srch:widget " + GlassHome.TYPE_NAMES[Math.max(0, GlassHome.indexOf(w.type))].toLowerCase(ES) + " cristal vidrio");
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.addView(text(GlassHome.TYPE_NAMES[Math.max(0, GlassHome.indexOf(w.type))], 14.5f, cFg(), "sans-serif-medium"), new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(text(GlassHome.TYPE_NAMES[Math.max(0, GlassHome.indexOf(w.type))], 14.5f, uiFg(), "sans-serif-medium"), new LinearLayout.LayoutParams(0, -2, 1));
             if (GlassHome.sizesOf(w.type).length > 1) {
-                TextView sz = text(GlassHome.SIZE_NAMES[w.size], 12.5f, cFg(), "sans-serif-medium");
+                TextView sz = text(GlassHome.SIZE_NAMES[w.size], 12.5f, uiFg(), "sans-serif-medium");
                 sz.setPadding(dp(10), dp(6), dp(10), dp(6));
-                sz.setBackground(round(0x1FFFFFFF, 12));
+                sz.setBackground(round(Theme.ov(0x1FFFFFFF), 12));
                 sz.setOnClickListener(v -> {
                     GlassHome.cycleSize(prefs, idx);
                     glassChanged();
@@ -242,7 +243,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             GradientDrawable dg = new GradientDrawable();
             dg.setShape(GradientDrawable.OVAL);
             dg.setColor(w.tint == 0 ? 0x55FFFFFF : tc | 0xFF000000);
-            dg.setStroke(dp(2), 0xCCFFFFFF);
+            dg.setStroke(dp(2), Theme.ov(0xCCFFFFFF));
             dot.setBackground(dg);
             dot.setOnClickListener(v -> {
                 GlassHome.setTint(prefs, idx, (w.tint + 1) % GlassHome.TINTS.length);
@@ -254,9 +255,9 @@ public class MainActivity extends Activity implements Hub.Listener {
                 final int act = a2;
                 if (act == 0 && idx == 0) continue;
                 if (act == 1 && idx == ws.size() - 1) continue;
-                TextView b2 = text(ar[a2], 15, act == 2 ? 0xFFFF7A70 : cFg(), "sans-serif-medium");
+                TextView b2 = text(ar[a2], 15, act == 2 ? 0xFFFF7A70 : uiFg(), "sans-serif-medium");
                 b2.setGravity(Gravity.CENTER);
-                b2.setBackground(round(0x1AFFFFFF, 14));
+                b2.setBackground(round(Theme.ov(0x1AFFFFFF), 14));
                 b2.setOnClickListener(v -> {
                     if (act == 2) GlassHome.remove(prefs, idx);
                     else GlassHome.move(prefs, idx, act == 0 ? -1 : 1);
@@ -269,9 +270,9 @@ public class MainActivity extends Activity implements Hub.Listener {
             if ("notes".equals(w.type) || "chrome".equals(w.type) || "glow".equals(w.type)) {
                 final EditText e = new EditText(this);
                 e.setText(GlassHome.title(prefs, w));
-                e.setTextColor(cFg());
+                e.setTextColor(uiFg());
                 e.setTextSize(13.5f);
-                e.setBackground(round(0x14FFFFFF, 10));
+                e.setBackground(round(Theme.ov(0x14FFFFFF), 10));
                 e.setPadding(dp(10), dp(7), dp(10), dp(7));
                 if ("notes".equals(w.type)) {
                     e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -296,9 +297,9 @@ public class MainActivity extends Activity implements Hub.Listener {
                 card.addView(e, lp(-1, -2, 0, 8, 0, 0));
             }
             if ("photo".equals(w.type)) {
-                TextView pb = text(Bg.hasUser("s46p" + w.id) ? "Cambiar foto" : "Elegir foto", 13, cFg(), "sans-serif-medium");
+                TextView pb = text(Bg.hasUser("s46p" + w.id) ? "Cambiar foto" : "Elegir foto", 13, uiFg(), "sans-serif-medium");
                 pb.setPadding(dp(12), dp(7), dp(12), dp(7));
-                pb.setBackground(round(0x1FFFFFFF, 12));
+                pb.setBackground(round(Theme.ov(0x1FFFFFFF), 12));
                 pb.setOnClickListener(v -> pickPhotoFor("s46p" + w.id));
                 card.addView(pb, lp(-2, -2, 0, 8, 0, 0));
             }
@@ -325,7 +326,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     }
 
     void glassAdd() {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Agregar widget de cristal")
                 .setItems(GlassHome.TYPE_NAMES, (dl, w) -> {
                     GlassHome.add(prefs, GlassHome.TYPES[w]);
@@ -336,6 +337,35 @@ public class MainActivity extends Activity implements Hub.Listener {
     }
 
     /** Menú de un widget: tamaño, color, texto, foto, orden y quitar. */
+    /** Carátula "Asistente": escribir o borrar una de sus 4 tareas. */
+    void editTask(final int idx) {
+        final String[] t = NewFaces.tasks(prefs);
+        if (idx < 0 || idx >= t.length) return;
+        final EditText in = new EditText(this);
+        in.setSingleLine(true);
+        in.setText(t[idx].substring(2));
+        in.setSelection(in.getText().length());
+        in.setHint("Escribe la tarea");
+        in.setTextColor(TXT);
+        in.setHintTextColor(MUTED);
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(dp(22), dp(8), dp(22), 0);
+        box.addView(in);
+        new AlertDialog.Builder(this, Theme.dlg()).setTitle("Tarea " + (idx + 1)).setView(box)
+                .setPositiveButton("Guardar", (d, w) -> {
+                    String v = in.getText().toString().trim().replace("|", "/");
+                    t[idx] = (v.isEmpty() ? "0|" : t[idx].substring(0, 2)) + v;
+                    NewFaces.saveTasks(prefs, t);
+                    if (styled != null) styled.invalidate();
+                })
+                .setNeutralButton("Borrar", (d, w) -> {
+                    t[idx] = "0|";
+                    NewFaces.saveTasks(prefs, t);
+                    if (styled != null) styled.invalidate();
+                })
+                .setNegativeButton("Cancelar", null).show();
+    }
+
     void glassWidgetMenu(final int idx) {
         java.util.List<GlassHome.Wd> ws = GlassHome.widgets(prefs);
         if (idx < 0 || idx >= ws.size()) return;
@@ -350,7 +380,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             });
         }
         names.add("Color: " + GlassHome.TINT_NAMES[w.tint]);
-        acts.add(() -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        acts.add(() -> new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Color del cristal")
                 .setSingleChoiceItems(GlassHome.TINT_NAMES, w.tint, (dl, t) -> {
                     GlassHome.setTint(prefs, idx, t);
@@ -411,14 +441,14 @@ public class MainActivity extends Activity implements Hub.Listener {
         acts.add(() -> pickPhotoFor("s46"));
         final String[] gl = {"Transparente (iOS)", "Esmerilado", "Desenfocado (One UI)"};
         names.add("Tipo de vidrio: " + gl[Math.max(0, Math.min(2, prefs.getInt("glassLvl", 0)))]);
-        acts.add(() -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        acts.add(() -> new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Tipo de vidrio")
                 .setSingleChoiceItems(gl, Math.max(0, Math.min(2, prefs.getInt("glassLvl", 0))), (dl, t) -> {
                     prefs.edit().putInt("glassLvl", t).apply();
                     glassChanged();
                     dl.dismiss();
                 }).show());
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle(GlassHome.TYPE_NAMES[Math.max(0, GlassHome.indexOf(w.type))])
                 .setItems(names.toArray(new String[0]), (dl, k) -> acts.get(k).run())
                 .show();
@@ -558,6 +588,10 @@ public class MainActivity extends Activity implements Hub.Listener {
         // 60 fps máximo: las animaciones están hechas para 60 y en pantallas de 120 Hz gastaban el doble
         lowRefresh(this);
         prefs = Hub.prefs(this);
+        Theme.load(this);
+        TXT = Theme.txt();
+        MUTED = Theme.muted();
+        FAINT = Theme.faint();
         // Aura 4: arranca con tu boceto (hora grande, fecha, 4 círculos y la barra de Claude).
         // Los demás estilos siguen en Ajustes → Pantalla de inicio. Solo se hace una vez.
         if (!prefs.getBoolean("aura4Home", false))
@@ -584,6 +618,8 @@ public class MainActivity extends Activity implements Hub.Listener {
         setContentView(root);
         applyStatusBar();
         if (b == null && prefs.getBoolean("splashOn", false)) showSplash();
+        if (b == null) ui.postDelayed(this::maybeAskName, 4300);
+        if (b == null) ui.postDelayed(() -> Actualizacion.revisar(this, false), 9000);
 
         root.setOnApplyWindowInsetsListener((v, ins) -> {
             int top = Math.max(ins.getStableInsetTop(), ins.getSystemWindowInsetTop());
@@ -612,6 +648,8 @@ public class MainActivity extends Activity implements Hub.Listener {
             if (panelOn()) home.setPadding(0, 0, 0, 0);
             else home.setPadding(dp(20), top + dp(6), dp(20), bottom + dp(8));
             if (arcDrawer != null) arcDrawer.setInsetBottom(bottom);
+            if (cursiveDrawer != null) cursiveDrawer.setInsets(top, bottom);
+            if (orbitDrawer != null) orbitDrawer.setInsets(top, bottom);
             if (panel != null) panel.setInsetBottom(bottom);
             if (styled != null) styled.setInsetBottom(bottom);
             drawerContent.setPadding(dp(18), top + dp(14), dp(6), bottom + dp(6));
@@ -648,7 +686,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                     return true;
                 } else if (groupSheet != null && groupSheet.getVisibility() == View.VISIBLE) {
                     return false;
-                } else if (dy > 0 && (arcOn() ? arcDrawer.wasAtTopOnDown() : atTop(list)) && e1.getX() < root.getWidth() - dp(130)) {
+                } else if (dy > 0 && (drawerMode() >= 2 && !drawerListPeek ? false : arcOn() ? arcDrawer.wasAtTopOnDown() : atTop(list)) && e1.getX() < root.getWidth() - dp(130)) {
                     closeDrawer(true);
                     return true;
                 }
@@ -775,6 +813,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         if (level >= TRIM_MEMORY_UI_HIDDEN) Bg.trimTo(12L << 20);
+        if (level >= TRIM_MEMORY_BACKGROUND) NewFaces.trim();
         if (level >= TRIM_MEMORY_BACKGROUND) {
             IconCache.trim();
             Bg.trimTo(0);
@@ -785,6 +824,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     @Override
     public void onLowMemory() {
         super.onLowMemory();
+        NewFaces.trim();
         IconCache.clear();
         Bg.trimTo(0);
     }
@@ -793,6 +833,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     protected void onDestroy() {
         super.onDestroy();
         Hub.remove(this);
+        ui.removeCallbacksAndMessages(null);
         if (sr != null) {
             try {
                 sr.destroy();
@@ -1221,6 +1262,11 @@ public class MainActivity extends Activity implements Hub.Listener {
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
         bp.topMargin = dp(120);
         splash.addView(brand, bp);
+        TextView by = text("by: Diego García", 13.5f, 0x5CF5F5F5, "sans-serif-light");
+        by.setLetterSpacing(0.1f);
+        FrameLayout.LayoutParams byp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
+        byp.topMargin = dp(162);
+        splash.addView(by, byp);
         root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
         splashAt = SystemClock.uptimeMillis();
         ui.postDelayed(this::hideSplash, 3000);
@@ -1268,6 +1314,9 @@ public class MainActivity extends Activity implements Hub.Listener {
     HomeStylesView styled;
     PanelHomeView.Listener homeListener;
     ArcDrawerView arcDrawer;
+    CursiveDrawerView cursiveDrawer;
+    OrbitDrawerView orbitDrawer;
+    boolean drawerListPeek;
     SoundBarsView panelEq;
     boolean eqRunning;
     android.app.Dialog homeSheet;
@@ -1618,6 +1667,7 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     /** Las tarjetas entran en cascada al volver al inicio. */
     void animateIn() {
+        if (styled != null && styled.getVisibility() == View.VISIBLE) styled.playEnter();
         if (page1 == null) return;
         for (int i = 0; i < page1.getChildCount(); i++) {
             View v = page1.getChildAt(i);
@@ -2099,6 +2149,66 @@ public class MainActivity extends Activity implements Hub.Listener {
         });
         drawer.addView(arcDrawer, new FrameLayout.LayoutParams(-1, -1));
 
+        // cajón vertical en cursiva: lista de íconos de línea sobre tu fondo difuminado
+        cursiveDrawer = new CursiveDrawerView(this);
+        cursiveDrawer.setListener(new CursiveDrawerView.Listener() {
+            @Override
+            public void onLaunch(AppInfo a, float x, float y) {
+                launch(a, null);
+            }
+
+            @Override
+            public void onLong(AppInfo a, float x, float y) {
+                appMenu(a, cursiveDrawer);
+            }
+
+            @Override
+            public void onSearch() {
+                peekListSearch();
+            }
+
+            @Override
+            public void onClose() {
+                closeDrawer(true);
+            }
+        });
+        drawer.addView(cursiveDrawer, new FrameLayout.LayoutParams(-1, -1));
+
+        // tercer cajón: esfera de burbujas o panal de reloj
+        orbitDrawer = new OrbitDrawerView(this);
+        orbitDrawer.setListener(new OrbitDrawerView.Listener() {
+            @Override
+            public void onLaunch(AppInfo a, float x, float y) {
+                launch(a, null);
+            }
+
+            @Override
+            public void onLong(AppInfo a, float x, float y) {
+                appMenu(a, orbitDrawer);
+            }
+
+            @Override
+            public void onSettings() {
+                closeDrawer(false);
+                showSettings();
+            }
+
+            @Override
+            public void onClose() {
+                closeDrawer(true);
+            }
+
+            @Override
+            public void onModeChanged(int mode) {
+            }
+
+            @Override
+            public void onSearch() {
+                peekListSearch();
+            }
+        });
+        drawer.addView(orbitDrawer, new FrameLayout.LayoutParams(-1, -1));
+
         drawerContent = new LinearLayout(this);
         drawerContent.setOrientation(LinearLayout.VERTICAL);
 
@@ -2178,7 +2288,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         searchWrap.setVisibility(View.GONE);
         searchWrap.addView(search, new LinearLayout.LayoutParams(-1, dp(44)));
         View sLine = new View(this);
-        sLine.setBackgroundColor(0x33FFFFFF);
+        sLine.setBackgroundColor(Theme.ov(0x33FFFFFF));
         searchWrap.addView(sLine, new LinearLayout.LayoutParams(-1, 1));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
         sp.topMargin = dp(6);
@@ -2283,7 +2393,7 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     void buildFeedPanel() {
         feedPanel = new FrameLayout(this);
-        feedPanel.setBackgroundColor(0xEB0A0C11);
+        feedPanel.setBackgroundColor(Theme.light ? 0xEFF2F4F8 : 0xEB0A0C11);
         feedPanel.setVisibility(View.GONE);
         feedPanel.setClickable(true);
         feedContent = new LinearLayout(this);
@@ -2293,7 +2403,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         head.addView(text("Redes", 32, TXT, "sans-serif-light"), new LinearLayout.LayoutParams(0, -2, 1));
         TextView clear = text("Limpiar", 13, MUTED, "sans-serif-medium");
         clear.setPadding(dp(12), dp(8), 0, dp(8));
-        clear.setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        clear.setOnClickListener(v -> new AlertDialog.Builder(this, Theme.dlg())
                 .setMessage("¿Borrar la lista de redes?")
                 .setPositiveButton("Borrar", (d, w) -> Hub.clearFeed(this))
                 .setNegativeButton("Cancelar", null).show());
@@ -2957,6 +3067,10 @@ public class MainActivity extends Activity implements Hub.Listener {
             }
             if (l.isEmpty() && q.isEmpty()) l.addAll(apps);
             arcDrawer.setApps(l);
+            if (q.isEmpty()) {
+                if (cursiveDrawer != null) cursiveDrawer.setApps(l);
+                if (orbitDrawer != null) orbitDrawer.setApps(l);
+            }
         }
     }
 
@@ -3029,8 +3143,8 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     void styleSeg() {
         if (segGroups == null) return;
-        segGroups.setBackground(groupMode ? round(0x33FFFFFF, 13) : null);
-        segAz.setBackground(groupMode ? null : round(0x33FFFFFF, 13));
+        segGroups.setBackground(groupMode ? round(Theme.ov(0x33FFFFFF), 13) : null);
+        segAz.setBackground(groupMode ? null : round(Theme.ov(0x33FFFFFF), 13));
         segGroups.setTextColor(groupMode ? TXT : MUTED);
         segAz.setTextColor(groupMode ? MUTED : TXT);
     }
@@ -3205,7 +3319,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             int act = e.getActionMasked();
             if (act == MotionEvent.ACTION_DOWN) {
                 v.animate().translationX(dp(8)).setDuration(110).start();
-                name.setTextColor(0xFFFFFFFF);
+                name.setTextColor(Theme.light ? 0xFF000000 : 0xFFFFFFFF);
             } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
                 v.animate().translationX(0).setDuration(220).setInterpolator(new OvershootInterpolator(2f)).start();
                 name.setTextColor(TXT);
@@ -3270,7 +3384,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                 }
                 root.addView(row, new LinearLayout.LayoutParams(-1, 0, 1));
             }
-            root.setBackground(round(0x1FFFFFFF, 16));
+            root.setBackground(round(Theme.ov(0x1FFFFFFF), 16));
         }
     }
 
@@ -3434,16 +3548,29 @@ public class MainActivity extends Activity implements Hub.Listener {
         setIsland(false);
         list.setSelection(0);
         if (arcOn() && arcDrawer != null) arcDrawer.reset();
+        int dm = drawerMode();
+        if (drawerListPeek) endListPeek();
         drawer.setVisibility(View.VISIBLE);
         drawer.setAlpha(0f);
-        drawerContent.setTranslationY(dp(90));
-        drawer.animate().alpha(1f).setDuration(240).start();
-        drawerContent.animate().translationY(0).setDuration(420).setInterpolator(new DecelerateInterpolator(2.4f)).start();
-        listEnter();
-        startFloating();
-        home.animate().scaleX(0.93f).scaleY(0.93f).alpha(0.35f).setDuration(320).start();
+        drawer.animate().alpha(1f).setDuration(dm >= 2 ? 300 : 240).start();
+        if (dm >= 2) {
+            // cajones nuevos: tu fondo se difumina detrás y la vista hace su propia entrada
+            if (dm == 2) {
+                cursiveDrawer.setBattery(battNow, battCharging);
+                cursiveDrawer.play();
+            } else orbitDrawer.play();
+            home.animate().scaleX(0.9f).scaleY(0.9f).alpha(0.55f).setDuration(380)
+                    .setInterpolator(new DecelerateInterpolator(2f)).start();
+            windowBlur(true);
+        } else {
+            drawerContent.setTranslationY(dp(90));
+            drawerContent.animate().translationY(0).setDuration(420).setInterpolator(new DecelerateInterpolator(2.4f)).start();
+            listEnter();
+            startFloating();
+            home.animate().scaleX(0.93f).scaleY(0.93f).alpha(0.35f).setDuration(320).start();
+        }
         if (Build.VERSION.SDK_INT >= 31) {
-            float br = prefs.getBoolean("glassDrawer", glassAll()) ? dp(prefs.getInt("glassLvl", 0) == 0 ? 22 : 30) : dp(16);
+            float br = dm >= 2 ? dp(34) : prefs.getBoolean("glassDrawer", glassAll()) ? dp(prefs.getInt("glassLvl", 0) == 0 ? 22 : 30) : dp(16);
             home.setRenderEffect(RenderEffect.createBlurEffect(br, br, Shader.TileMode.CLAMP));
         }
     }
@@ -3476,16 +3603,23 @@ public class MainActivity extends Activity implements Hub.Listener {
         }
         hideKeyboard();
         showSearch(false);
+        windowBlur(false);
         if (Build.VERSION.SDK_INT >= 31) home.setRenderEffect(null);
         if (animate) {
             drawer.animate().alpha(0f).setDuration(220).withEndAction(() -> {
-                if (!drawerOpen) drawer.setVisibility(View.GONE);
+                if (!drawerOpen) {
+                    drawer.setVisibility(View.GONE);
+                    if (drawerListPeek) endListPeek();
+                    if (cursiveDrawer != null) cursiveDrawer.trim();
+                    if (orbitDrawer != null) orbitDrawer.trim();
+                }
             }).start();
             drawerContent.animate().translationY(dp(70)).setDuration(260).start();
             home.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(320)
                     .setInterpolator(new DecelerateInterpolator(2f)).start();
         } else {
             drawer.setVisibility(View.GONE);
+            if (drawerListPeek) endListPeek();
             home.animate().cancel();
             home.setScaleX(1f);
             home.setScaleY(1f);
@@ -3671,8 +3805,8 @@ public class MainActivity extends Activity implements Hub.Listener {
             g.setStroke(dp(1.2f), (color & 0x00FFFFFF) | 0xB3000000);
             t.setTextColor(TXT);
         } else {
-            g.setColor(0x330E1118);
-            g.setStroke(dp(1), 0x1FFFFFFF);
+            g.setColor(Theme.light ? 0x14000000 : 0x330E1118);
+            g.setStroke(dp(1), Theme.ov(0x1FFFFFFF));
             t.setTextColor(MUTED);
         }
         t.setBackground(g);
@@ -3728,7 +3862,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         final List<AppInfo> l = new ArrayList<>(apps);
         String[] names = new String[l.size()];
         for (int i = 0; i < l.size(); i++) names[i] = l.get(i).label;
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("App de música al conectar audífonos")
                 .setItems(names, (d, w) -> {
                     prefs.edit().putString("musicPkg", l.get(w).pkg).putBoolean("autoMusic", true).apply();
@@ -4366,7 +4500,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                 (prefs.getBoolean("modeFocus", false) ? "✓ " : "  ") + "◯ Modo concentración (inicio limpio)",
                 "📌 Elegir apps de concentración",
         };
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Modos · ahora: " + modeName(mode))
                 .setItems(items, (d, w) -> {
                     SharedPreferences.Editor e = prefs.edit();
@@ -4412,7 +4546,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             names[i] = l.get(i).label;
             chk[i] = sel.contains(l.get(i).pkg);
         }
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Apps de concentración (hasta 4)")
                 .setMultiChoiceItems(names, chk, (d, w, on) -> {
                     if (on) sel.add(l.get(w).pkg);
@@ -4685,13 +4819,15 @@ public class MainActivity extends Activity implements Hub.Listener {
             "Montañas", "Es jueves", "Tarjeta", "Hoja de otoño", "Tulipán", "Amarillo partido", "Tulipanes", "Hexágonos",
             "Azul petróleo", "Sí puedes", "Molinos", "Puntos y botones", "Gato",
             "Neumórfico suave", "Hoja de arce", "Mosaico", "Cristal táctil", "Ondas oscuras", "Pantalla partida", "Riel rojo",
-            "Katana", "Rosa", "Pelirroja", "Columnas", "Retrato urbano", "Hola", "Viernes", "Reloj de puntos", "Jueves", "Cristal personalizable"};
+            "Katana", "Rosa", "Pelirroja", "Columnas", "Retrato urbano", "Hola", "Viernes", "Reloj de puntos", "Jueves", "Cristal personalizable",
+            "Hogar de cristal", "Asistente", "Bloques", "Ola amarilla"};
     static final int[] STYLE_ACCENT = {0xFFDDB8FF, 0xFF8E5BD0, 0xFFF07B1E, 0xFFF0A040, 0xFFE53A2F, 0xFFA23A42,
             0xFFC4402F, 0xFF2F6FD8, 0xFF7FD6CF, 0xFF3D7BF0,
             0xFF1EA5D8, 0xFFE8455A, 0xFFFF4A1C, 0xFFFFFFFF, 0xFFD7A21C, 0xFF2A2C33, 0xFF111111, 0xFF8A5644, 0xFFE53935, 0xFF1C2229,
             0xFFB3261E, 0xFF2BE3C6, 0xFFFFB52E, 0xFFB28CFF, 0xFF46E89A, 0xFF0C6E85, 0xFFE53935, 0xFFFFC23D, 0xFFE53935, 0xFF111111,
             0xFF6FD6E8, 0xFFFF8A1E, 0xFFF28C1E, 0xFF3F7BF5, 0xFF2F6BFF, 0xFFE8475A, 0xFFE5484D, 0xFFFFC83D, 0xFF7CF2B0, 0xFFE53935,
-            0xFFF26B4F, 0xFFC9B98A, 0xFFFFD43B, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF16A37A, 0xFFB49CFF};
+            0xFFF26B4F, 0xFFC9B98A, 0xFFFFD43B, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF16A37A, 0xFFB49CFF,
+            0xFFF2A23A, 0xFFF2B33D, 0xFFE2453C, 0xFFFFD23F};
 
     /** Tus apps de siempre: WA Business, Claude, DMG Sound, Facebook, Nequi, WhatsApp, Cámara, Teléfono. */
     static final String[][] FAV_DEF = {{"com.whatsapp.w4b"}, {"com.anthropic.claude", "@claude"}, {"@dmg"},
@@ -4731,6 +4867,11 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     /** Apps sugeridas para posiciones concretas de algunos estilos (además de tus favoritas). */
     static String[] extraSpec(int st, int i) {
+        if (st == 49 && i == 0) return new String[]{"com.whatsapp", "@whatsapp"};
+        if (st == 49 && i == 1) return new String[]{"com.sec.android.app.camera", "com.google.android.GoogleCamera", "@cámara", "@camara", "@camera"};
+        if (st == 49 && i == 2) return new String[]{"dial"};
+        if (st == 49 && i == 3) return new String[]{"com.anthropic.claude", "@claude"};
+        if (st == 49 && i == 4) return new String[]{"com.nequi.MobileApp", "@nequi"};
         if (st == 36 && i == 0) return new String[]{"dial"};
         if (st == 36 && i == 1) return new String[]{"com.google.android.apps.messaging", "com.samsung.android.messaging", "@mensajes", "@messages"};
         if (st == 36 && i == 2) return new String[]{"com.google.android.gm", "@gmail", "@correo", "@email"};
@@ -4862,6 +5003,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         styleSlots = out;
         styleSlotsFor = st;
         styleAppCount = apps.size();
+        reloadFaceIcons();
     }
 
     /** Accesos de otro estilo solo para su vista previa (sin esperar íconos). */
@@ -4919,7 +5061,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         dt.weatherDesc = weatherDesc(prefs.getInt("wCode", 0));
         dt.batt = battNow;
         dt.charging = battCharging;
-        dt.name = prefs.getString("panelName", "DIEGO G");
+        dt.name = panelName();
         dt.accent = styleAccent(st);
         int unread = 0;
         for (Hub.FeedItem f : Hub.feed) {
@@ -5056,7 +5198,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         int cur = curV;
         final boolean prevPanel = panelOn();
         final int prevStyle = homeStyle();
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Estilo del inicio")
                 .setSingleChoiceItems(names, cur, (dlg, w) -> {
                     dlg.dismiss();
@@ -5084,12 +5226,12 @@ public class MainActivity extends Activity implements Hub.Listener {
         undoBar.setGravity(Gravity.CENTER_VERTICAL);
         undoBar.setPadding(dp(18), dp(10), dp(10), dp(10));
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xF2202226);
+        g.setColor(Theme.light ? 0xF7FFFFFF : 0xF2202226);
         g.setCornerRadius(dp(26));
-        g.setStroke(dp(1), 0x33FFFFFF);
+        g.setStroke(dp(1), Theme.ov(0x33FFFFFF));
         undoBar.setBackground(g);
         undoBar.setElevation(dp(12));
-        TextView tv = text(name, 13, 0xFFFFFFFF, "sans-serif-medium");
+        TextView tv = text(name, 13, TXT, "sans-serif-medium");
         tv.setSingleLine(true);
         tv.setEllipsize(TextUtils.TruncateAt.END);
         undoBar.addView(tv, new LinearLayout.LayoutParams(0, -2, 1));
@@ -5142,7 +5284,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     }
 
     void pickLockStyle() {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Pantalla de bloqueo")
                 .setSingleChoiceItems(LockStylesView.NAMES, prefs.getInt("lockStyle", 0), (dlg, w) -> {
                     dlg.dismiss();
@@ -5153,7 +5295,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     }
 
     void pickAod() {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Siempre visible (AOD)")
                 .setSingleChoiceItems(AOD_NAMES, prefs.getInt("aodMode", 0), (dlg, w) -> {
                     dlg.dismiss();
@@ -5212,7 +5354,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             boolean h24 = DateFormat.is24HourFormat(this);
             pv.setInfo(new SimpleDateFormat(h24 ? "HH:mm" : "hh:mm", ES).format(now), new SimpleDateFormat("d", ES).format(now),
                     new SimpleDateFormat("EEEE", ES).format(now).toLowerCase(ES), new SimpleDateFormat("MMMM", ES).format(now).toUpperCase(ES),
-                    prefs.contains("wTemp") ? "Ahora " + prefs.getInt("wTemp", 0) + "°C" : "Toca para el clima", prefs.getString("panelName", "DIEGO G"));
+                    prefs.contains("wTemp") ? "Ahora " + prefs.getInt("wTemp", 0) + "°C" : "Toca para el clima", panelName());
             return thumb(pv, tw);
         }
         HomeStylesView hv = new HomeStylesView(this);
@@ -5479,12 +5621,12 @@ public class MainActivity extends Activity implements Hub.Listener {
                 g.setColor(on ? (acc & 0xFFFFFF) | 0x44000000 : 0x1AFFFFFF);
                 g.setStroke(dp(1), on ? acc : 0x22FFFFFF);
                 chips[i].setBackground(g);
-                chips[i].setTextColor(on ? 0xFFFFFFFF : 0xFFB8BCC6);
+                chips[i].setTextColor(on ? TXT : MUTED);
             }
         };
         for (int i = 0; i < chips.length; i++) {
             final int k = i;
-            TextView c = text(AmbientFxView.ICONS[i] + " " + AmbientFxView.NAMES[i], 13, 0xFFFFFFFF, "sans-serif-medium");
+            TextView c = text(AmbientFxView.ICONS[i] + " " + AmbientFxView.NAMES[i], 13, TXT, "sans-serif-medium");
             c.setGravity(android.view.Gravity.CENTER);
             c.setPadding(dp(12), dp(8), dp(12), dp(8));
             chips[i] = c;
@@ -5517,7 +5659,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         };
         for (int i = 0; i < 3; i++) {
             final int k = i;
-            TextView c = text(an[i], 13, 0xFFFFFFFF, "sans-serif-medium");
+            TextView c = text(an[i], 13, TXT, "sans-serif-medium");
             c.setGravity(android.view.Gravity.CENTER);
             c.setPadding(dp(12), dp(8), dp(12), dp(8));
             ac[i] = c;
@@ -5535,9 +5677,9 @@ public class MainActivity extends Activity implements Hub.Listener {
 
         box.addView(text("Dónde se ven", 13, MUTED, "sans-serif-medium"), lp(-2, -2, 0, 14, 0, 4));
         final TextView[] wh = new TextView[3];
-        wh[0] = text("", 14, 0xFFFFFFFF, "sans-serif");
-        wh[1] = text("", 14, 0xFFFFFFFF, "sans-serif");
-        wh[2] = text("", 14, 0xFFFFFFFF, "sans-serif");
+        wh[0] = text("", 14, TXT, "sans-serif");
+        wh[1] = text("", 14, TXT, "sans-serif");
+        wh[2] = text("", 14, TXT, "sans-serif");
         final Runnable[] wp = new Runnable[1];
         wp[0] = () -> {
             wh[0].setText("🔒  Pantalla de bloqueo: " + (prefs.getBoolean("fxLock", true) ? "sí" : "no"));
@@ -5561,7 +5703,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         final android.widget.EditText ed = new android.widget.EditText(this);
         ed.setText(prefs.getString("fxEmojis", AmbientFxView.DEFAULT_EMOJIS));
         ed.setTextSize(20);
-        ed.setTextColor(0xFFFFFFFF);
+        ed.setTextColor(TXT);
         ed.setSingleLine(true);
         ed.setHint("Escribe tus emojis: 💖✨😍");
         ed.setHintTextColor(0x66FFFFFF);
@@ -5581,7 +5723,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         sync[0].run();
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.addView(box);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Animaciones")
                 .setView(sv)
                 .setPositiveButton("Listo", null)
@@ -5599,7 +5741,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         names[0] = "↺ Predeterminada";
         names[1] = "📞 Teléfono";
         for (int i = 0; i < l.size(); i++) names[i + 2] = l.get(i).label;
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("App para el acceso " + (slot + 1))
                 .setItems(names, (dlg, w) -> {
                     if (w == 0) prefs.edit().remove(slotKey(st, slot)).apply();
@@ -5668,7 +5810,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         boolean wOn = prefs.getBoolean("weatherOn", false)
                 && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         String w = wOn && prefs.contains("wTemp") ? "Ahora " + prefs.getInt("wTemp", 0) + "°C" : "Toca para el clima";
-        panel.setInfo(time, day, wd, mo, w, prefs.getString("panelName", "DIEGO G"));
+        panel.setInfo(time, day, wd, mo, w, panelName());
         // música
         String title = null, artist = null;
         Bitmap art = null;
@@ -5718,19 +5860,20 @@ public class MainActivity extends Activity implements Hub.Listener {
             @Override
             public void onSlotLong(int i) {
                 if (homeStyle() == 0) pickPanelApp(i);
-                else pickStyleApp(i, null);
+                else showFaceEditor(i);
             }
 
             @Override
             public void onWidgetLong(int idx) {
-                glassWidgetMenu(idx);
+                if (homeStyle() == 48) editTask(idx);
+                else glassWidgetMenu(idx);
             }
 
             @Override
             public void onName() {
                 Intent g = getPackageManager().getLaunchIntentForPackage("com.google.android.googlequicksearchbox");
                 if (g != null) safeStart(g);
-                else say("¡Hola, " + prefs.getString("panelName", "DIEGO G") + "! 👋", 2600);
+                else say(panelName().isEmpty() ? "¡Hola! 👋" : "¡Hola, " + panelName() + "! 👋", 2600);
             }
 
             @Override
@@ -5863,7 +6006,66 @@ public class MainActivity extends Activity implements Hub.Listener {
     // ───────────────────────── cajón en rueda y colores ─────────────────────────
 
     boolean arcOn() {
-        return prefs.getBoolean("arcDrawer", true);
+        return drawerMode() == 0;
+    }
+
+    static final String[] DRAWER_NAMES = {"Rueda", "Lista", "Cursiva", "Circular"};
+
+    /** 0 rueda, 1 lista clásica, 2 lista vertical en cursiva, 3 circular tipo reloj. */
+    int drawerMode() {
+        int m = prefs.getInt("drawerMode", -1);
+        if (m < 0 || m > 3) m = prefs.getBoolean("arcDrawer", true) ? 0 : 1;
+        return m;
+    }
+
+    void setDrawerMode(int m) {
+        prefs.edit().putInt("drawerMode", m).putBoolean("arcDrawer", m == 0).apply();
+        applyDrawerStyle();
+    }
+
+    /** Difumina el fondo de pantalla del sistema detrás del cajón (Android 12+, si el teléfono lo permite). */
+    void windowBlur(boolean on) {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            android.view.WindowManager wm = getWindowManager();
+            if (on && !wm.isCrossWindowBlurEnabled()) return;
+            final android.view.Window w = getWindow();
+            final int to = on ? dp(46) : 0;
+            final int from = on ? 0 : dp(46);
+            android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(from, to);
+            va.setDuration(on ? 360 : 220);
+            va.setInterpolator(new DecelerateInterpolator(1.8f));
+            va.addUpdateListener(a -> {
+                try {
+                    w.setBackgroundBlurRadius((Integer) a.getAnimatedValue());
+                } catch (Throwable ignored) {
+                }
+            });
+            va.start();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Desde la lista en cursiva o la esfera: abre la búsqueda de la lista clásica encima, y vuelve al cerrar. */
+    void peekListSearch() {
+        drawerListPeek = true;
+        for (final View dv : new View[]{cursiveDrawer, orbitDrawer})
+            if (dv != null && dv.getVisibility() == View.VISIBLE)
+                dv.animate().alpha(0f).setDuration(160).withEndAction(() -> {
+                    dv.setVisibility(View.GONE);
+                    dv.setAlpha(1f);
+                }).start();
+        drawer.setBackgroundColor(drawerBgColor());
+        drawerContent.setVisibility(View.VISIBLE);
+        drawerContent.setAlpha(0f);
+        drawerContent.setTranslationY(dp(40));
+        drawerContent.animate().alpha(1f).translationY(0).setDuration(320).setInterpolator(new DecelerateInterpolator(2.2f)).start();
+        showSearch(true);
+    }
+
+    void endListPeek() {
+        drawerListPeek = false;
+        applyDrawerStyle();
     }
 
     int cAccent() {
@@ -5882,6 +6084,11 @@ public class MainActivity extends Activity implements Hub.Listener {
         return prefs.getInt("cFg", 0xFFFFFFFF);
     }
 
+    /** Texto de ajustes y hojas: tu color en modo oscuro, tinta oscura en modo claro. */
+    int uiFg() {
+        return Theme.light ? Theme.txt() : cFg();
+    }
+
     void applyColors() {
         if (panel != null) panel.setColors(cBg(), cSide(), cFg(), cAccent());
         if (panelEq != null) {
@@ -5898,7 +6105,24 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     void applyDrawerStyle() {
         boolean a = arcOn();
+        int dm = drawerMode();
         if (arcDrawer != null) arcDrawer.setVisibility(a ? View.VISIBLE : View.GONE);
+        if (cursiveDrawer != null) {
+            cursiveDrawer.animate().cancel();
+            cursiveDrawer.setAlpha(1f);
+            cursiveDrawer.applyTheme();
+            cursiveDrawer.setVisibility(dm == 2 ? View.VISIBLE : View.GONE);
+        }
+        if (orbitDrawer != null) {
+            orbitDrawer.animate().cancel();
+            orbitDrawer.setAlpha(1f);
+            orbitDrawer.applyTheme();
+            orbitDrawer.setVisibility(dm == 3 ? View.VISIBLE : View.GONE);
+        }
+        if (drawerContent != null) {
+            drawerContent.setAlpha(1f);
+            drawerContent.setVisibility(dm >= 2 ? View.GONE : View.VISIBLE);
+        }
         if (listWrapRef != null) listWrapRef.setVisibility(a ? View.GONE : View.VISIBLE);
         if (searchGlyph != null) searchGlyph.setVisibility(a ? View.GONE : View.VISIBLE);
         if (searchLink != null) searchLink.setVisibility(a ? View.VISIBLE : View.GONE);
@@ -5925,7 +6149,8 @@ public class MainActivity extends Activity implements Hub.Listener {
         }
         if (drawer != null && !a) drawer.setBackgroundColor(drawerBgColor());
         applyColors();
-        if (arcDrawer != null && a) rebuildRows();
+        if (drawer != null && dm >= 2) drawer.setBackgroundColor(dm == 2 ? (Theme.light ? 0x4DF4F6FA : 0x38000000) : (Theme.light ? 0xB3F2F4F8 : 0xCC05070B));
+        if (arcDrawer != null && (a || dm >= 2)) rebuildRows();
     }
 
     void placeArcTitle() {
@@ -5949,7 +6174,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(8), dp(20), dp(4));
         buildColorRows(box);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Colores")
                 .setView(box)
                 .setPositiveButton("Listo", null)
@@ -6077,6 +6302,10 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     void secSlots(LinearLayout box) {
         final boolean isPanel = homeStyle() == 0;
+        if (!isPanel && panelOn()) box.addView(sheetRow("Editar íconos de esta carátula", "Tamaño, aspecto, paquetes de otras apps y un ícono por acceso", () -> {
+            if (homeSheet != null) homeSheet.dismiss();
+            ui.postDelayed(() -> showFaceEditor(0), 200);
+        }));
         if (isPanel && panelAppCount != apps.size()) resolvePanelSlots();
         if (!isPanel && (styleSlotsFor != homeStyle() || styleAppCount != apps.size())) resolveStyleSlots();
         for (int i = 0; i < slotsOf(homeStyle()); i++) {
@@ -6111,9 +6340,8 @@ public class MainActivity extends Activity implements Hub.Listener {
     }
 
     void secAppIcons(LinearLayout box) {
-        box.addView(sheetRow("Pantalla de apps", arcOn() ? "Rueda" : "Lista", () -> {
-            prefs.edit().putBoolean("arcDrawer", !arcOn()).apply();
-            applyDrawerStyle();
+        box.addView(sheetRow("Pantalla de apps", DRAWER_NAMES[drawerMode()], () -> {
+            setDrawerMode((drawerMode() + 1) % 4);
             showHomeSheet();
         }));
         if (arcOn()) box.addView(sheetRow("Íconos en la rueda", prefs.getInt("arcIcons", 0) == 0 ? "Línea blanca" : "Con estilo (" + IconCache.STYLE_NAMES[IconCache.style] + ")", () -> {
@@ -6177,7 +6405,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     }
 
     void pickSlotGlyph(final int slot) {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Ícono del acceso " + (slot + 1))
                 .setItems(GLYPH_NAMES, (dlg, w) -> {
                     if (w == 0) prefs.edit().remove("pglyph" + slot).apply();
@@ -6197,7 +6425,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         String[] names = new String[l.size() + 1];
         names[0] = "↺ Original";
         for (int i = 0; i < l.size(); i++) names[i + 1] = l.get(i).label;
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("App para este acceso")
                 .setItems(names, (dlg, w) -> {
                     if (w == 0) prefs.edit().remove("pslot" + slot).apply();
@@ -6208,17 +6436,47 @@ public class MainActivity extends Activity implements Hub.Listener {
                 }).show();
     }
 
+    /** Nombre de la persona (vacío si aún no lo ha dicho). */
+    String panelName() {
+        return prefs.getString("panelName", "").trim();
+    }
+
+    /** Primera vez: Auri pregunta cómo te llamas. */
+    void maybeAskName() {
+        if (isFinishing() || isDestroyed() || prefs.getBoolean("askedName", false)) return;
+        prefs.edit().putBoolean("askedName", true).apply();
+        if (!panelName().isEmpty()) return;
+        final EditText et = new EditText(this);
+        et.setHint("Tu nombre");
+        et.setSingleLine(true);
+        et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        et.setPadding(dp(24), dp(12), dp(24), dp(12));
+        new AlertDialog.Builder(this, Theme.dlg())
+                .setTitle("¡Hola! Soy Auri. ¿Cómo te llamas?")
+                .setMessage("Lo uso para saludarte. Puedes cambiarlo en Ajustes.")
+                .setView(et)
+                .setPositiveButton("Guardar", (dlg, w) -> {
+                    String t = et.getText().toString().trim();
+                    if (t.isEmpty()) return;
+                    prefs.edit().putString("panelName", t).apply();
+                    refreshPanel();
+                    if (homeIsland != null) homeIsland.greet();
+                })
+                .setNegativeButton("Ahora no", null)
+                .show();
+    }
+
     void askPanelName() {
         final EditText et = new EditText(this);
-        et.setText(prefs.getString("panelName", "DIEGO G"));
+        et.setText(panelName());
         et.setSingleLine(true);
         et.setPadding(dp(24), dp(12), dp(24), dp(12));
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Nombre en la barra lateral")
                 .setView(et)
                 .setPositiveButton("Guardar", (dlg, w) -> {
                     String t = et.getText().toString().trim();
-                    prefs.edit().putString("panelName", t.isEmpty() ? "DIEGO G" : t).apply();
+                    prefs.edit().putString("panelName", t).apply();
                     refreshPanel();
                     if (homeSheet != null && homeSheet.isShowing()) showHomeSheet();
                 })
@@ -6915,7 +7173,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                 "IA de la barra de abajo: " + aiName(),
                 hasUsageAccess() ? "Ver tiempo en pantalla" : "Dar acceso de uso (para medir)",
         };
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Consumo de IA")
                 .setItems(items, (d, w) -> {
                     if (w == 0) pickAiGoal();
@@ -6929,7 +7187,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         final int[] mins = {15, 30, 45, 60, 90, 120, 180};
         String[] names = new String[mins.length];
         for (int i = 0; i < mins.length; i++) names[i] = fmtDur(mins[i] * 60_000L) + " al día";
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("¿Cuánto es el 100 %?")
                 .setItems(names, (d, w) -> {
                     prefs.edit().putInt("aiGoal", mins[w]).apply();
@@ -6997,7 +7255,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         top.addView(text(right, 12, MUTED, "sans-serif"));
         mid.addView(top);
         LinearLayout bar = new LinearLayout(this);
-        bar.setBackground(round(0x1AFFFFFF, 3));
+        bar.setBackground(round(Theme.ov(0x1AFFFFFF), 3));
         View fill = new View(this);
         GradientDrawable gfill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{a.color, blend(a.color, BLUE, 0.5f)});
@@ -7392,12 +7650,12 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     /** Superficie de las tarjetas: gris cálido teñido del color de acento (Material You). */
     int pxSurface() {
-        if (glassSettings()) return 0x24FFFFFF;
-        return PixelUi.mix(0xFF1B1D22, cAccent() | 0xFF000000, 0.06f);
+        if (glassSettings()) return Theme.light ? 0x8CFFFFFF : 0x24FFFFFF;
+        return Theme.card(cAccent());
     }
 
     int pxBgColor() {
-        return PixelUi.mix(0xFF0E0F12, cAccent() | 0xFF000000, 0.035f);
+        return Theme.page(cAccent());
     }
 
     void showSettings() {
@@ -7422,7 +7680,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             if (Build.VERSION.SDK_INT >= 31) bgI.setRenderEffect(RenderEffect.createBlurEffect(dp(26), dp(26), Shader.TileMode.CLAMP));
             rootF.addView(bgI, new FrameLayout.LayoutParams(-1, -1));
             View dim = new View(this);
-            dim.setBackgroundColor(0xA6070910);
+            dim.setBackgroundColor(Theme.light ? 0xA6F4F6FA : 0xA6070910);
             rootF.addView(dim, new FrameLayout.LayoutParams(-1, -1));
         } else rootF.setBackgroundColor(pxBgColor());
         pxStack = new FrameLayout(this);
@@ -7471,11 +7729,120 @@ public class MainActivity extends Activity implements Hub.Listener {
             pxLastClose = pxClosing ? 0 : System.currentTimeMillis();
             pxPages.clear();
             kidPass = false;
+            // Aura 5: al salir de Ajustes tras cambiar de modo, el inicio y los cajones se rearman con los colores nuevos
+            if (themeDirty) {
+                themeDirty = false;
+                ui.postDelayed(this::recreate, 260);
+            }
         });
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController ic = homeSheet.getWindow().getInsetsController();
+                if (ic != null) {
+                    int m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ic.setSystemBarsAppearance(Theme.light ? m : 0, m);
+                }
+            }
+        } catch (Exception ignored) {
+        }
         homeSheet.show();
+        if (themeShot != null) {
+            // cambio de modo: la pantalla anterior se abre en círculo desde el botón
+            final Theme.Reveal rv = new Theme.Reveal(this, themeShot, themeFromX, themeFromY);
+            rootF.addView(rv, new FrameLayout.LayoutParams(-1, -1));
+            final Bitmap old = themeShot;
+            themeShot = null;
+            rv.post(() -> rv.run(() -> {
+                rootF.removeView(rv);
+                old.recycle();
+            }));
+            return;
+        }
         rootF.setAlpha(0f);
         rootF.setTranslationY(dp(36));
         rootF.animate().alpha(1f).translationY(0).setDuration((long) (360 * animK())).setInterpolator(PixelUi.EMPH).start();
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration nc) {
+        super.onConfigurationChanged(nc);
+        // modo Automático: si el sistema pasa de claro a oscuro (o al revés), Aura lo sigue
+        if (Theme.mode == 2) {
+            boolean was = Theme.light;
+            Theme.load(this);
+            if (was != Theme.light) {
+                TXT = Theme.txt();
+                MUTED = Theme.muted();
+                FAINT = Theme.faint();
+                if (homeSheet != null && homeSheet.isShowing()) {
+                    themeDirty = true;
+                    pxRestart();
+                } else ui.post(this::recreate);
+            }
+        }
+    }
+
+    // ───────── Aura 5 · modo claro y oscuro ─────────
+    boolean themeDirty;
+    Bitmap themeShot;
+    float themeFromX, themeFromY;
+
+    /** Tres muestras (oscuro, claro, automático) que cambian toda la interfaz al tocarlas. */
+    View themePicker() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setTag("gap");
+        row.setPadding(dp(4), dp(4), dp(4), dp(14));
+        final ArrayList<Theme.Card> cards = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_HORIZONTAL);
+            final Theme.Card cv = new Theme.Card(this, i, cAccent(), Theme.mode == i);
+            cards.add(cv);
+            col.addView(cv, new LinearLayout.LayoutParams(-1, dp(150)));
+            TextView t = text(Theme.NAMES[i], 14, Theme.mode == i ? TXT : MUTED, "sans-serif-medium");
+            t.setGravity(Gravity.CENTER);
+            col.addView(t, lp(-1, -2, 0, 8, 0, 0));
+            col.setOnClickListener(v -> {
+                if (Theme.mode == k) return;
+                v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+                for (Theme.Card c : cards) c.select(c == cv);
+                v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).withEndAction(() ->
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new OvershootInterpolator(2.2f)).start()).start();
+                ui.postDelayed(() -> switchTheme(k, cv), 170);
+            });
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -2, 1);
+            l.setMargins(dp(5), 0, dp(5), 0);
+            row.addView(col, l);
+        }
+        return row;
+    }
+
+    void switchTheme(int m, View from) {
+        if (homeSheet == null || !homeSheet.isShowing()) return;
+        try {
+            View dv = homeSheet.getWindow().getDecorView();
+            Bitmap b = Bitmap.createBitmap(dv.getWidth(), dv.getHeight(), Bitmap.Config.ARGB_8888);
+            dv.draw(new Canvas(b));
+            themeShot = b;
+            int[] lo = new int[2], ro = new int[2];
+            from.getLocationOnScreen(lo);
+            dv.getLocationOnScreen(ro);
+            themeFromX = lo[0] - ro[0] + from.getWidth() / 2f;
+            themeFromY = lo[1] - ro[1] + from.getHeight() / 2f;
+        } catch (Throwable oom) {
+            themeShot = null;
+        }
+        prefs.edit().putInt("uiTheme", m).apply();
+        Theme.load(this);
+        TXT = Theme.txt();
+        MUTED = Theme.muted();
+        FAINT = Theme.faint();
+        themeDirty = true;
+        prevEpoch++;
+        pxRestart();
     }
 
     /** Cierra Ajustes con la animación de salida (el gesto Atrás desde la página principal). */
@@ -7556,15 +7923,15 @@ public class MainActivity extends Activity implements Hub.Listener {
         pg.barBg.setAlpha(0);
         if (!"main".equals(id)) {
             View back = new View(this);
-            back.setBackground(new PixelUi.Icon(PixelUi.IC_BACK, 0, cFg()));
+            back.setBackground(new PixelUi.Icon(PixelUi.IC_BACK, 0, uiFg()));
             FrameLayout bw = new FrameLayout(this);
-            bw.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), null, round(0xFFFFFFFF, 24)));
+            bw.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Theme.ov(0x33FFFFFF)), null, round(0xFFFFFFFF, 24)));
             bw.addView(back, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
             bw.setOnClickListener(v -> pxBack());
             bw.setContentDescription("Atrás");
             bar.addView(bw, new LinearLayout.LayoutParams(dp(48), dp(48)));
         } else bar.addView(new View(this), new LinearLayout.LayoutParams(dp(12), dp(48)));
-        pg.small = text(pg.title, 21, cFg(), "sans-serif");
+        pg.small = text(pg.title, 21, uiFg(), "sans-serif");
         pg.small.setAlpha(0f);
         pg.small.setSingleLine(true);
         pg.small.setEllipsize(TextUtils.TruncateAt.END);
@@ -7636,7 +8003,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         LinearLayout b = pg.body;
         b.removeAllViews();
         b.addView(new View(this), new LinearLayout.LayoutParams(-1, insetTop() + dp(60)));
-        pg.big = text(pg.title, "main".equals(pg.id) ? 40 : 34, cFg(), "sans-serif");
+        pg.big = text(pg.title, "main".equals(pg.id) ? 40 : 34, uiFg(), "sans-serif");
         pg.big.setPadding(dp(10), dp("main".equals(pg.id) ? 26 : 30), dp(10), dp(22));
         b.addView(pg.big);
         int from = b.getChildCount();
@@ -7670,6 +8037,14 @@ public class MainActivity extends Activity implements Hub.Listener {
                 break;
             case "apps":
                 pxHead(b, "Pantalla de apps");
+                segRow(b, "Menú de apps", DRAWER_NAMES, drawerMode(), w -> {
+                    setDrawerMode(w);
+                    refreshSettings();
+                });
+                if (drawerMode() == 3) segRow(b, "Forma del menú circular", new String[]{"Esfera", "Panal"}, prefs.getInt("orbitMode", 0), w -> {
+                    prefs.edit().putInt("orbitMode", w).apply();
+                    if (orbitDrawer != null) orbitDrawer.setMode(w, false);
+                });
                 fillSection(1, b);
                 break;
             case "bloqueo":
@@ -7723,15 +8098,15 @@ public class MainActivity extends Activity implements Hub.Listener {
         prof.setGravity(Gravity.CENTER_VERTICAL);
         prof.setPadding(dp(16), dp(14), dp(16), dp(14));
         prof.setBackground(round(pxSurface(), 26));
-        PixelUi.AuriBadge ab = new PixelUi.AuriBadge(this, prefs.getInt("auriSkin", AuriPainter.SKIN_MANDA), PixelUi.tone(cAccent(), 1f) & 0x33FFFFFF | 0x33000000);
+        PixelUi.AuriBadge ab = new PixelUi.AuriBadge(this, prefs.getInt("auriSkin", AuriPainter.SKIN_MANDA), Theme.tone(cAccent(), 1f) & 0x33FFFFFF | 0x33000000);
         prof.addView(ab, new LinearLayout.LayoutParams(dp(58), dp(58)));
         LinearLayout pc = new LinearLayout(this);
         pc.setOrientation(LinearLayout.VERTICAL);
-        pc.addView(text(prefs.getString("panelName", "DIEGO G"), 20, cFg(), "sans-serif-medium"));
+        pc.addView(text(panelName().isEmpty() ? "Auri" : panelName(), 20, uiFg(), "sans-serif-medium"));
         pc.addView(text("Aura · " + (panelOn() ? STYLE_NAMES[homeStyle()] : "Inicio clásico"), 14, MUTED, "sans-serif"));
         prof.addView(pc, lp(0, -2, 16, 0, 0, 0));
         ((LinearLayout.LayoutParams) pc.getLayoutParams()).weight = 1;
-        prof.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF), null, round(0xFFFFFFFF, 26)));
+        prof.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Theme.ov(0x22FFFFFF)), null, round(0xFFFFFFFF, 26)));
         prof.setOnClickListener(v -> pxJump("auri"));
         b.addView(prof, lp(-1, -2, 0, 0, 0, 14));
         // sugerencia (como las de Pixel) solo si falta algo importante
@@ -7739,11 +8114,11 @@ public class MainActivity extends Activity implements Hub.Listener {
             LinearLayout sg = new LinearLayout(this);
             sg.setOrientation(LinearLayout.VERTICAL);
             sg.setPadding(dp(18), dp(16), dp(18), dp(14));
-            sg.setBackground(round(PixelUi.tone(cAccent(), 0f), 26));
-            sg.addView(text("Activa la Dynamic Island", 17, PixelUi.tone(cAccent(), 1f), "sans-serif-medium"));
-            sg.addView(text("Aura necesita el acceso a notificaciones para mostrar tu música de DMG Sound en la isla y en el bloqueo.", 14, PixelUi.tone(cAccent(), 1f) & 0xCCFFFFFF, "sans-serif"), lp(-1, -2, 0, 4, 0, 10));
-            TextView go = text("Activar", 14, PixelUi.tone(cAccent(), 0f), "sans-serif-medium");
-            go.setBackground(round(PixelUi.tone(cAccent(), 1f), 20));
+            sg.setBackground(round(Theme.tone(cAccent(), 0f), 26));
+            sg.addView(text("Activa la Dynamic Island", 17, Theme.tone(cAccent(), 1f), "sans-serif-medium"));
+            sg.addView(text("Aura necesita el acceso a notificaciones para mostrar tu música de DMG Sound en la isla y en el bloqueo.", 14, Theme.tone(cAccent(), 1f) & 0xCCFFFFFF, "sans-serif"), lp(-1, -2, 0, 4, 0, 10));
+            TextView go = text("Activar", 14, Theme.tone(cAccent(), 0f), "sans-serif-medium");
+            go.setBackground(round(Theme.tone(cAccent(), 1f), 20));
             go.setPadding(dp(18), dp(9), dp(18), dp(9));
             go.setOnClickListener(v -> safeStart(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
             sg.addView(go, new LinearLayout.LayoutParams(-2, -2));
@@ -7753,7 +8128,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         pxAnchors.clear();
         int from = b.getChildCount();
         for (int i = 0; i < PX_ONE.length; i++) {
-            TextView t = text(pxTitle(PX_ONE[i]), 24, cFg(), "sans-serif");
+            TextView t = text(pxTitle(PX_ONE[i]), 24, uiFg(), "sans-serif");
             t.setTag("gap");
             t.setPadding(dp(10), dp(i == 0 ? 8 : 30), dp(10), dp(8));
             b.addView(t, new LinearLayout.LayoutParams(-1, -2));
@@ -7761,7 +8136,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             pxSection(PX_ONE[i], b);
         }
         pixelize(b, from);
-        TextView foot = text("Aura · hecho para ti, " + prefs.getString("panelName", "DIEGO G"), 12.5f, FAINT, "sans-serif");
+        TextView foot = text("Aura · by: Diego García", 12.5f, FAINT, "sans-serif");
         foot.setGravity(Gravity.CENTER);
         foot.setTag("foot");
         b.addView(foot, lp(-1, -2, 0, 22, 0, 0));
@@ -7773,11 +8148,11 @@ public class MainActivity extends Activity implements Hub.Listener {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(16), dp(16), dp(16), dp(16));
         View ic = new View(this);
-        ic.setBackground(new PixelUi.Icon(icon, glassSettings() ? (color & 0x00FFFFFF) | 0xE6000000 : color, PixelUi.tone(color, 0f)));
+        ic.setBackground(new PixelUi.Icon(icon, glassSettings() ? (color & 0x00FFFFFF) | 0xE6000000 : color, Theme.tone(color, 0f)));
         r.addView(ic, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(text(title, 17, cFg(), "sans-serif"));
+        col.addView(text(title, 17, uiFg(), "sans-serif"));
         TextView s = text(sum, 14, MUTED, "sans-serif");
         s.setSingleLine(true);
         s.setEllipsize(TextUtils.TruncateAt.END);
@@ -7794,7 +8169,7 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     /** Título de sección dentro de una página (color de acento, como en Pixel). */
     private void pxHead(LinearLayout l, String t) {
-        TextView h = text(t, 14, PixelUi.tone(cAccent(), 1f), "sans-serif-medium");
+        TextView h = text(t, 14, Theme.tone(cAccent(), 1f), "sans-serif-medium");
         h.setTag("head");
         l.addView(h);
     }
@@ -7826,7 +8201,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(surf);
                 g.setCornerRadii(rad);
-                if (glassSettings()) g.setStroke(1, 0x1FFFFFFF);
+                if (glassSettings()) g.setStroke(1, Theme.ov(0x1FFFFFFF));
                 r.setBackground(g);
                 ViewGroup.LayoutParams lpp = r.getLayoutParams();
                 LinearLayout.LayoutParams ll = lpp instanceof LinearLayout.LayoutParams ? (LinearLayout.LayoutParams) lpp : new LinearLayout.LayoutParams(-1, -2);
@@ -7844,7 +8219,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                     GradientDrawable m = new GradientDrawable();
                     m.setColor(0xFFFFFFFF);
                     m.setCornerRadii(rad);
-                    r.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF), null, m));
+                    r.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Theme.ov(0x22FFFFFF)), null, m));
                 }
                 r.setClipToOutline(true);
             }
@@ -7868,7 +8243,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             t.setPadding(dp(14), dp(2), dp(14), dp(10));
         } else {
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14 * textK());
-            t.setTextColor(PixelUi.tone(cAccent(), 1f));
+            t.setTextColor(Theme.tone(cAccent(), 1f));
             t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             t.setPadding(dp(14), dp(14), dp(14), dp(10));
         }
@@ -7923,7 +8298,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         final EditText q = new EditText(this);
         q.setHint("Buscar en Ajustes");
         q.setHintTextColor(FAINT);
-        q.setTextColor(cFg());
+        q.setTextColor(uiFg());
         q.setTextSize(17);
         q.setSingleLine(true);
         q.setBackground(round(pxSurface(), 28));
@@ -7943,7 +8318,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                 LinearLayout r = new LinearLayout(this);
                 r.setOrientation(LinearLayout.VERTICAL);
                 r.setPadding(dp(18), dp(14), dp(16), dp(14));
-                r.addView(text(e[1], 16.5f, cFg(), "sans-serif"));
+                r.addView(text(e[1], 16.5f, uiFg(), "sans-serif"));
                 r.addView(text("Ajustes › " + pxTitle(id), 13.5f, MUTED, "sans-serif"));
                 r.setOnClickListener(v -> pxPush(id, true));
                 res.addView(r);
@@ -8012,6 +8387,8 @@ public class MainActivity extends Activity implements Hub.Listener {
         lv.setOnClickListener(v -> pxJump("bloqueo"));
         hv.setOnClickListener(v -> pxJump("inicio"));
         b.addView(hero);
+        pxHead(b, "Modo de la interfaz");
+        b.addView(themePicker());
         ui.postDelayed(() -> {
             try {
                 hv.setImageBitmap(previewCached("h", homeStyle(), this::previewHome));
@@ -8083,7 +8460,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                     float cx = w / 2f, cy = h / 2f;
                     rr.set(cx - r0, cy - r0, cx + r0, cy + r0);
                     p.setStyle(Paint.Style.FILL);
-                    p.setColor(PixelUi.tone(c, 1f));
+                    p.setColor(Theme.tone(c, 1f));
                     cv.drawArc(rr, 180, 180, true, p);
                     p.setColor(c);
                     cv.drawArc(rr, 90, 90, true, p);
@@ -8092,15 +8469,15 @@ public class MainActivity extends Activity implements Hub.Listener {
                     if (on) {
                         p.setStyle(Paint.Style.STROKE);
                         p.setStrokeWidth(dp(2.5f));
-                        p.setColor(cFg());
+                        p.setColor(uiFg());
                         cv.drawCircle(cx, cy, r0 + dp(2.5f), p);
                         p.setStyle(Paint.Style.FILL);
-                        p.setColor(PixelUi.tone(c, 0f));
+                        p.setColor(Theme.tone(c, 0f));
                         cv.drawCircle(cx, cy, dp(11), p);
                         p.setStyle(Paint.Style.STROKE);
                         p.setStrokeWidth(dp(2));
                         p.setStrokeCap(Paint.Cap.ROUND);
-                        p.setColor(PixelUi.tone(c, 1f));
+                        p.setColor(Theme.tone(c, 1f));
                         Path ck = new Path();
                         ck.moveTo(cx - dp(5), cy);
                         ck.lineTo(cx - dp(1.5f), cy + dp(3.5f));
@@ -8212,10 +8589,9 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     int drawerBgColor() {
         if (prefs.getBoolean("glassDrawer", glassAll())) {
-            int lvl = prefs.getInt("glassLvl", 0);
-            return lvl == 0 ? 0x66070A12 : lvl == 1 ? 0x8C0B0F18 : 0xA60A0C11;
+            return Theme.scrim(prefs.getInt("glassLvl", 0));
         }
-        return 0xE00A0C11;
+        return Theme.solidScrim();
     }
 
     void applyDrawerGlass() {
@@ -8262,10 +8638,10 @@ public class MainActivity extends Activity implements Hub.Listener {
         st.setGravity(Gravity.CENTER);
         final String[] sn = {"Reposo", "Música", "Llamada", "Entrante", "Saludo"};
         final List<TextView> scs = new ArrayList<>();
-        final int chOn = PixelUi.tone(cAccent(), 0f), chTx = PixelUi.tone(cAccent(), 1f);
+        final int chOn = Theme.tone(cAccent(), 0f), chTx = Theme.tone(cAccent(), 1f);
         for (int i = 0; i < sn.length; i++) {
             final int k = i;
-            TextView ch = text("", 13.5f, cFg(), "sans-serif-medium");
+            TextView ch = text("", 13.5f, uiFg(), "sans-serif-medium");
             ch.setTag(sn[i]);
             ch.setPadding(dp(13), dp(8), dp(13), dp(8));
             ch.setOnClickListener(v -> {
@@ -8286,6 +8662,15 @@ public class MainActivity extends Activity implements Hub.Listener {
             Hub.callChanged(); // todas las islas releen sus ajustes al instante
             if (homeIsland != null) homeIsland.invalidate();
         };
+        int shp = prefs.getInt("islShape", 0);
+        segRow(b, "Forma", IslandView.SHAPES, shp, w -> {
+            prefs.edit().putInt("islShape", w).apply();
+            live.run();
+            ui.postDelayed(this::refreshSettings, 200);
+        });
+        if (shp == 1 || shp == 3) stepRow(b, "Tamaño del círculo en reposo", "islCircle", 30, 14, 60, 2, "% dp", live);
+        if (shp != 1) stepRow(b, "Redondez de las esquinas", "islRound", 100, 15, 100, 5, "%", live);
+        if (shp >= 2) stepRow(b, "Curva donde se une al borde", "islEar", 9, 0, 24, 1, "% dp", live);
         stepRow(b, "Ancho (%)", "islW", 100, 30, 160, 5, "%", live);
         stepRow(b, "Altura (grosor de la isla)", "islH", 34, 10, 52, 2, "% dp", live);
         stepRow(b, "Posición (más abajo con +)", "islY", 0, -10, 40, 2, "% dp", live);
@@ -8371,7 +8756,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         h.setGravity(Gravity.CENTER);
         h.setOrientation(LinearLayout.VERTICAL);
         h.setPadding(0, dp(8), 0, dp(14));
-        PixelUi.AuriBadge ab = new PixelUi.AuriBadge(this, prefs.getInt("auriSkin", AuriPainter.SKIN_MANDA), (PixelUi.tone(cAccent(), 0f) & 0x00FFFFFF) | 0x99000000);
+        PixelUi.AuriBadge ab = new PixelUi.AuriBadge(this, prefs.getInt("auriSkin", AuriPainter.SKIN_MANDA), (Theme.tone(cAccent(), 0f) & 0x00FFFFFF) | 0x99000000);
         h.addView(ab, new LinearLayout.LayoutParams(dp(112), dp(112)));
         TextView t = text(petOn() ? "Auri vive en tu inicio, el bloqueo, la isla y esta pantalla" : "Auri está escondida", 13.5f, MUTED, "sans-serif");
         t.setGravity(Gravity.CENTER);
@@ -8455,7 +8840,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         FrameLayout box = new FrameLayout(this);
         box.setPadding(dp(24), dp(8), dp(24), 0);
         box.addView(in);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Pregunta para adultos")
                 .setMessage("¿Cuánto es " + a + " × " + c + "?")
                 .setView(box)
@@ -8475,7 +8860,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         long nat = android.os.Debug.getNativeHeapAllocatedSize() / (1024 * 1024);
         LinearLayout st = new LinearLayout(this);
         st.setOrientation(LinearLayout.VERTICAL);
-        st.addView(text((used + nat) + " MB", 34, cFg(), "sans-serif-light"));
+        st.addView(text((used + nat) + " MB", 34, uiFg(), "sans-serif-light"));
         st.addView(text("Memoria que usa Aura ahora (Java " + used + " MB · imágenes " + nat + " MB)", 13.5f, MUTED, "sans-serif"));
         b.addView(st);
         srow(b, "Liberar memoria ahora", "Suelta imágenes y vistas previas guardadas", () -> {
@@ -8521,16 +8906,18 @@ public class MainActivity extends Activity implements Hub.Listener {
         lg.setBackground(round(0xFF000000, 44));
         lg.setClipToOutline(true);
         h.addView(lg, new LinearLayout.LayoutParams(dp(150), dp(150)));
-        TextView nm = text("Aura", 30, cFg(), "sans-serif-light");
+        TextView nm = text("Aura", 30, TXT, "sans-serif-light");
         nm.setLetterSpacing(0.2f);
         h.addView(nm, lp(-2, -2, 0, 14, 0, 0));
+        h.addView(text("by: Diego García", 14, TXT, "sans-serif"), lp(-2, -2, 0, 2, 0, 0));
         String ver = "";
         try {
             ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Exception ignored) {
         }
-        h.addView(text("Versión " + ver + " · hecho para " + prefs.getString("panelName", "DIEGO G"), 13.5f, MUTED, "sans-serif"), lp(-2, -2, 0, 4, 0, 18));
+        h.addView(text("Versión " + ver + (panelName().isEmpty() ? "" : " · hecho para " + panelName()), 13.5f, MUTED, "sans-serif"), lp(-2, -2, 0, 4, 0, 18));
         b.addView(h);
+        srow(b, "Buscar actualización", "Mira si hay una versión nueva de Aura", () -> Actualizacion.revisar(this, true));
         srow(b, "Ver la presentación", "El logo y Auri saludando", () -> {
             closeSettingsSheet();
             ui.postDelayed(this::showSplash, 320);
@@ -8560,17 +8947,17 @@ public class MainActivity extends Activity implements Hub.Listener {
         r.setOrientation(LinearLayout.VERTICAL);
         r.setPadding(dp(2), dp(14), dp(2), dp(14));
         r.setTag("srch:" + (title + " " + TextUtils.join(" ", opts)).toLowerCase(ES));
-        r.addView(text(title, 17, cFg(), "sans-serif"));
+        r.addView(text(title, 17, uiFg(), "sans-serif"));
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(this);
         final List<TextView> cs = new ArrayList<>();
-        final int on = PixelUi.tone(cAccent(), 0f), onTx = PixelUi.tone(cAccent(), 1f);
+        final int on = Theme.tone(cAccent(), 0f), onTx = Theme.tone(cAccent(), 1f);
         final Runnable paint = () -> {
         };
         for (int i = 0; i < opts.length; i++) {
             final int k = i;
-            TextView ch = text("", 14, cFg(), "sans-serif-medium");
+            TextView ch = text("", 14, uiFg(), "sans-serif-medium");
             ch.setPadding(dp(16), dp(9), dp(16), dp(9));
             ch.setTag(opts[i]);
             ch.setOnClickListener(v -> {
@@ -8592,9 +8979,9 @@ public class MainActivity extends Activity implements Hub.Listener {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(10));
         if (sel) g.setColor(on);
-        else g.setStroke(dp(1), 0x40FFFFFF);
+        else g.setStroke(dp(1), Theme.ov(0x40FFFFFF));
         ch.setBackground(g);
-        ch.setTextColor(sel ? onTx : cFg());
+        ch.setTextColor(sel ? onTx : uiFg());
         ch.setText((sel ? "✓  " : "") + ch.getTag());
     }
 
@@ -8604,14 +8991,14 @@ public class MainActivity extends Activity implements Hub.Listener {
         r.setOrientation(LinearLayout.VERTICAL);
         r.setPadding(dp(2), dp(14), dp(2), dp(14));
         r.setTag("srch:" + title.toLowerCase(ES));
-        r.addView(text(title, 17, cFg(), "sans-serif"));
+        r.addView(text(title, 17, uiFg(), "sans-serif"));
         final EditText e = new EditText(this);
         e.setText(prefs.getString(key, def));
-        e.setTextColor(cFg());
+        e.setTextColor(uiFg());
         e.setHintTextColor(FAINT);
         e.setHint(def.isEmpty() ? "Escribe aquí" : def);
         e.setTextSize(15.5f);
-        e.setBackground(round(0x14FFFFFF, 14));
+        e.setBackground(round(Theme.ov(0x14FFFFFF), 14));
         e.setPadding(dp(14), dp(11), dp(14), dp(11));
         if (multi) {
             e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -8644,13 +9031,13 @@ public class MainActivity extends Activity implements Hub.Listener {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(2), dp(14), dp(2), dp(14));
         r.setTag("srch:" + title.toLowerCase(ES));
-        r.addView(text(title, 17, cFg(), "sans-serif"), new LinearLayout.LayoutParams(0, -2, 1));
-        final TextView val = text(unit.replace("%", String.valueOf(prefs.getInt(key, def))), 15, cFg(), "sans-serif-medium");
+        r.addView(text(title, 17, uiFg(), "sans-serif"), new LinearLayout.LayoutParams(0, -2, 1));
+        final TextView val = text(unit.replace("%", String.valueOf(prefs.getInt(key, def))), 15, uiFg(), "sans-serif-medium");
         val.setGravity(Gravity.CENTER);
-        TextView minus = text("−", 19, cFg(), "sans-serif-medium"), plus = text("+", 19, cFg(), "sans-serif-medium");
+        TextView minus = text("−", 19, uiFg(), "sans-serif-medium"), plus = text("+", 19, uiFg(), "sans-serif-medium");
         for (TextView b : new TextView[]{minus, plus}) {
             b.setGravity(Gravity.CENTER);
-            b.setBackground(round(0x1FFFFFFF, 18));
+            b.setBackground(round(Theme.ov(0x1FFFFFFF), 18));
         }
         View.OnClickListener ck = v -> {
             int nv = Math.max(min, Math.min(max, prefs.getInt(key, def) + (v == plus ? step : -step)));
@@ -8675,7 +9062,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         r.setPadding(dp(2), dp(16), dp(2), dp(16));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(text(title, 17, cFg(), "sans-serif"));
+        col.addView(text(title, 17, uiFg(), "sans-serif"));
         if (value != null && !value.isEmpty()) {
             TextView v = text(value, 14, MUTED, "sans-serif");
             v.setMaxLines(2);
@@ -8700,10 +9087,10 @@ public class MainActivity extends Activity implements Hub.Listener {
         r.setPadding(dp(2), dp(15), dp(2), dp(15));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(text(title, 17, cFg(), "sans-serif"));
+        col.addView(text(title, 17, uiFg(), "sans-serif"));
         if (sub != null && !sub.isEmpty()) col.addView(text(sub, 14, MUTED, "sans-serif"), lp(-1, -2, 0, 2, 0, 0));
         r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-        final PixelUi.Switch sw = new PixelUi.Switch(this, on, PixelUi.tone(cAccent(), 1f));
+        final PixelUi.Switch sw = new PixelUi.Switch(this, on, Theme.tone(cAccent(), 1f));
         r.addView(sw, lp(dp(60), dp(40), 12, 0, 0, 0));
         r.setTag("srch:" + (title + " " + (sub == null ? "" : sub)).toLowerCase(ES));
         r.setOnClickListener(v -> {
@@ -8719,7 +9106,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     void divider(LinearLayout l) {
         View d = new View(this);
         d.setTag("div");
-        d.setBackgroundColor(0x14FFFFFF);
+        d.setBackgroundColor(Theme.ov(0x14FFFFFF));
         l.addView(d, new LinearLayout.LayoutParams(-1, 1));
     }
 
@@ -8740,7 +9127,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                 box.addView(text("Accesos de la barra", 13, MUTED, "sans-serif-medium"), lp(-2, -2, 0, 14, 0, 4));
                 secSlots(box);
                 divider(box);
-                editRow(box, "Nombre de la barra", "panelName", "DIEGO G", false, this::refreshPanel);
+                editRow(box, "Tu nombre (así te llama Auri)", "panelName", "", false, this::refreshPanel);
                 tog(box, "Inicio completo", "Mascota y widgets; apagado = tu boceto", !sketchHome(), () -> {
                     prefs.edit().putBoolean("sketchHome", !sketchHome()).apply();
                     applyHomeLayout();
@@ -8864,6 +9251,7 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     /** Fondo de hojas (ajustes, estudio): vidrio Aero casi opaco, esquinas redondas. */
     android.graphics.drawable.Drawable sheetBg() {
+        if (Theme.light) return new GlassDrawable(32, 0xF7FFFFFF, 0xF7EEF1F6, getResources().getDisplayMetrics().density);
         return new GlassDrawable(32, 0xF21E2B42, 0xF70A0F1A, getResources().getDisplayMetrics().density);
     }
 
@@ -8879,7 +9267,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         sheet.setPadding(dp(18), dp(10), dp(18), insetBottom + dp(16));
         sheet.setBackground(sheetBg());
         View handle = new View(this);
-        handle.setBackground(round(0x40FFFFFF, 3));
+        handle.setBackground(round(Theme.ov(0x40FFFFFF), 3));
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(40), dp(5));
         hp.gravity = Gravity.CENTER_HORIZONTAL;
         hp.bottomMargin = dp(12);
@@ -8962,7 +9350,7 @@ public class MainActivity extends Activity implements Hub.Listener {
             }
             String[] names = new String[packs.size()];
             for (int i = 0; i < names.length; i++) names[i] = packs.get(i)[1];
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            new AlertDialog.Builder(this, Theme.dlg())
                     .setTitle("Paquete de íconos")
                     .setItems(names, (d, w) -> {
                         IconCache.setPack(packs.get(w)[0]);
@@ -9064,10 +9452,10 @@ public class MainActivity extends Activity implements Hub.Listener {
 
         refresh[0] = () -> {
             for (int i = 0; i < chipViews.size(); i++)
-                chipViews.get(i).setBackground(i == chosen[0] ? round(0x335CF2B0, 20) : round(0x14FFFFFF, 20));
+                chipViews.get(i).setBackground(i == chosen[0] ? round(0x335CF2B0, 20) : round(Theme.ov(0x14FFFFFF), 20));
             for (int i = 0; i < shapeViews.size(); i++) {
                 final int shp = IconCache.SHAPES[i];
-                shapeViews.get(i).setBackground(shp == chosenShape[0] ? round(0x335CF2B0, 18) : round(0x14FFFFFF, 18));
+                shapeViews.get(i).setBackground(shp == chosenShape[0] ? round(0x335CF2B0, 18) : round(Theme.ov(0x14FFFFFF), 18));
                 if (!sample.isEmpty()) {
                     final ImageView siv = shapeIcons.get(i);
                     final AppInfo a0 = sample.get(0);
@@ -9107,10 +9495,492 @@ public class MainActivity extends Activity implements Hub.Listener {
         sheet.animate().translationY(0).setDuration(460).setInterpolator(new DecelerateInterpolator(2.6f)).start();
     }
 
+    // ───────── Editor de íconos por carátula ─────────
+
+    static final int REQ_FACE = 12;
+    int pendingFaceSlot = -1, pendingFaceStyle = -1;
+    Runnable faceRefresh;
+
+    AppInfo faceApp(String p) {
+        if (p == null) return null;
+        if (!"dial".equals(p)) return byPkg(p);
+        for (String k : new String[]{"com.samsung.android.dialer", "com.google.android.dialer", "com.android.dialer"})
+            if (byPkg(k) != null) return byPkg(k);
+        return null;
+    }
+
+    /** Vuelve a leer los íconos propios de la carátula actual (galería, paquete, originales) y su tamaño. */
+    void reloadFaceIcons() {
+        final int st = homeStyle();
+        final HomeStylesView.Slot[] ss = styleSlots;
+        final AppInfo[] as = new AppInfo[ss.length];
+        for (int i = 0; i < ss.length; i++) as[i] = ss[i] != null && ss[i].ok ? faceApp(stylePkgs[i]) : null;
+        final int px = dp(72);
+        if (styled != null) styled.setIconScale(FaceIcons.size(prefs, st) / 100f);
+        bg.execute(() -> {
+            final Bitmap[] out = new Bitmap[ss.length];
+            for (int i = 0; i < ss.length; i++)
+                if (ss[i] != null && ss[i].ok) out[i] = FaceIcons.resolve(this, st, i, as[i], px);
+            ui.post(() -> {
+                if (styleSlots != ss) return;
+                for (int i = 0; i < ss.length; i++) if (ss[i] != null) ss[i].custom = out[i];
+                if (styled != null) styled.invalidate();
+                if (faceRefresh != null) faceRefresh.run();
+            });
+        });
+    }
+
+    /** Hoja para cambiar los íconos de la carátula que tienes puesta, con el inicio visible detrás. */
+    void showFaceEditor(int focus) {
+        if (settingsSheet != null) return;
+        if (homeSheet != null && homeSheet.isShowing()) homeSheet.dismiss();
+        final int st = homeStyle();
+        if (!panelOn() || st == 0 || styled == null) {
+            toast("Elige primero un estilo de inicio con accesos");
+            return;
+        }
+        if (styleSlotsFor != st || styleAppCount != apps.size()) {
+            resolveStyleSlots();
+            styled.setSlots(styleSlots);
+        }
+        final int n = Math.min(styleSlots.length, slotsOf(st));
+        if (n == 0) {
+            toast("Esta carátula no tiene accesos de apps");
+            return;
+        }
+        final int[] sel = {Math.max(0, Math.min(n - 1, focus))};
+        final float den = getResources().getDisplayMetrics().density;
+
+        final FrameLayout dim = new FrameLayout(this);
+        dim.setBackgroundColor(0x2E000000);
+        dim.setOnClickListener(v -> closeSettings());
+        final LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setClickable(true);
+        sheet.setPadding(dp(18), dp(10), dp(18), insetBottom + dp(16));
+        sheet.setBackground(sheetBg());
+        View handle = new View(this);
+        handle.setBackground(round(Theme.ov(0x40FFFFFF), 3));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(40), dp(5));
+        hp.gravity = Gravity.CENTER_HORIZONTAL;
+        hp.bottomMargin = dp(12);
+        sheet.addView(handle, hp);
+        sheet.addView(text("Íconos de esta carátula", 24, TXT, "sans-serif-light"), lp(-2, -2, 4, 0, 0, 2));
+        sheet.addView(text(STYLE_NAMES[st] + " · los cambios se ven al momento", 13, MUTED, "sans-serif"), lp(-2, -2, 4, 0, 0, 14));
+
+        // ── accesos de la carátula ──
+        sheet.addView(sectionHead("ACCESOS"), lp(-1, -2, 4, 0, 0, 8));
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        final LinearLayout cells = new LinearLayout(this);
+        final List<View> cellViews = new ArrayList<>();
+        final Paint cp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        final RectF cr = new RectF();
+        for (int i = 0; i < n; i++) {
+            final int k = i;
+            View cell = new View(this) {
+                float pick;
+                long t0;
+
+                @Override
+                protected void onDraw(Canvas c) {
+                    float w = getWidth(), h = getHeight(), cx = w / 2f, cy = dp(34);
+                    boolean on = sel[0] == k;
+                    float target = on ? 1f : 0f;
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if (t0 == 0) t0 = now;
+                    float dt = Math.min(48, now - t0) / 1000f;
+                    t0 = now;
+                    pick += (target - pick) * Math.min(1f, dt * 14f);
+                    if (Math.abs(target - pick) > 0.004f) postInvalidateOnAnimation();
+                    else pick = target;
+                    cp.setStyle(Paint.Style.FILL);
+                    cp.setColor(Theme.ov(0x14FFFFFF));
+                    cr.set(dp(3), dp(3), w - dp(3), h - dp(3));
+                    c.drawRoundRect(cr, dp(20), dp(20), cp);
+                    if (pick > 0.01f) {
+                        cp.setStyle(Paint.Style.STROKE);
+                        cp.setStrokeWidth(dp(2));
+                        cp.setColor((Math.round(pick * 255) << 24) | (cAccent() & 0xFFFFFF));
+                        c.drawRoundRect(cr, dp(20), dp(20), cp);
+                        cp.setStyle(Paint.Style.FILL);
+                    }
+                    float sz = dp(44) * (1f + pick * 0.08f);
+                    HomeStylesView.Slot s = k < styleSlots.length ? styleSlots[k] : null;
+                    if (s == null || !s.ok) {
+                        cp.setColor(Theme.ov(0x33FFFFFF));
+                        c.drawCircle(cx, cy, dp(5), cp);
+                    } else if (s.custom != null && !s.custom.isRecycled()) {
+                        cr.set(cx - sz / 2, cy - sz / 2, cx + sz / 2, cy + sz / 2);
+                        c.drawBitmap(s.custom, null, cr, cp);
+                    } else {
+                        IconPack.button(c, s.pkg, s.label, s.cat, s.icon, s.mono, cx, cy, sz);
+                        if (s.icon == null) postInvalidateDelayed(160);
+                    }
+                    String lb = s == null || !s.ok ? "Vacío" : s.label;
+                    cp.setColor(on ? TXT : MUTED);
+                    cp.setTextSize(dp(11));
+                    cp.setTextAlign(Paint.Align.CENTER);
+                    cp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                    CharSequence el = android.text.TextUtils.ellipsize(lb, new android.text.TextPaint(cp), w - dp(12), android.text.TextUtils.TruncateAt.END);
+                    c.drawText(el.toString(), cx, h - dp(13), cp);
+                }
+            };
+            cell.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+                sel[0] = k;
+                for (View o : cellViews) o.invalidate();
+                v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).withEndAction(() ->
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new android.view.animation.OvershootInterpolator(2.4f)).start()).start();
+            });
+            cellViews.add(cell);
+            cells.addView(cell, lp(78, 96, 0, 0, 8, 0));
+        }
+        hs.addView(cells);
+        sheet.addView(hs, lp(-1, -2, 0, 0, 0, 10));
+
+        // acciones del acceso elegido
+        HorizontalScrollView as = new HorizontalScrollView(this);
+        as.setHorizontalScrollBarEnabled(false);
+        LinearLayout acts = new LinearLayout(this);
+        final Runnable reload = () -> reloadFaceIcons();
+        String[][] actNames = {{"App", "Cambiar la app"}, {"Galería", "Imagen tuya"}, {"Paquete", "De otra app"}, {"Original", "A color"}, {"↺", "Restablecer"}};
+        for (int a = 0; a < actNames.length; a++) {
+            final int fa = a;
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.VERTICAL);
+            chip.setPadding(dp(14), dp(9), dp(14), dp(9));
+            chip.setBackground(round(Theme.ov(0x1AFFFFFF), 16));
+            chip.addView(text(actNames[a][0], 14, TXT, "sans-serif-medium"));
+            chip.addView(text(actNames[a][1], 11, MUTED, "sans-serif"));
+            chip.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+                final int i = sel[0];
+                switch (fa) {
+                    case 0:
+                        pickStyleApp(i, null);
+                        break;
+                    case 1: {
+                        pendingFaceSlot = i;
+                        pendingFaceStyle = st;
+                        Intent pick = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+                        try {
+                            startActivityForResult(Intent.createChooser(pick, "Imagen para este acceso"), REQ_FACE);
+                        } catch (Exception e) {
+                            toast("No encontré una galería");
+                        }
+                        break;
+                    }
+                    case 2:
+                        choosePackFor(st, i);
+                        break;
+                    case 3:
+                        prefs.edit().putString("fi_" + st + "_" + i, "orig").apply();
+                        reload.run();
+                        break;
+                    default:
+                        FaceIcons.reset(this, st, i);
+                        reload.run();
+                }
+            });
+            acts.addView(chip, lp(-2, -2, 0, 0, 8, 0));
+        }
+        as.addView(acts);
+        sheet.addView(as, lp(-1, -2, 0, 0, 0, 16));
+
+        // ── aspecto de toda la carátula ──
+        sheet.addView(sectionHead("ASPECTO DE TODOS"), lp(-1, -2, 4, 0, 0, 8));
+        final LinearLayout looks = new LinearLayout(this);
+        final Runnable[] paintLooks = new Runnable[1];
+        for (int lk = 0; lk < FaceIcons.LOOKS.length; lk++) {
+            final int flk = lk;
+            TextView t = text(FaceIcons.LOOKS[lk], 14, TXT, "sans-serif-medium");
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, dp(11), 0, dp(11));
+            t.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+                if (flk == 2) {
+                    final List<String[]> packs = IconCache.installedPacks();
+                    if (packs.isEmpty()) {
+                        toast("No hay paquetes de íconos instalados. Instala uno (Arcticons, Lawnicons, Delta…) y vuelve aquí.");
+                        return;
+                    }
+                    String[] names = new String[packs.size()];
+                    for (int i = 0; i < names.length; i++) names[i] = packs.get(i)[1];
+                    new AlertDialog.Builder(this, Theme.dlg())
+                            .setTitle("Paquete para esta carátula")
+                            .setItems(names, (d, w) -> {
+                                prefs.edit().putInt("fiLook" + st, 2).putString("fiPack" + st, packs.get(w)[0]).apply();
+                                paintLooks[0].run();
+                                reload.run();
+                            }).show();
+                    return;
+                }
+                prefs.edit().putInt("fiLook" + st, flk).apply();
+                paintLooks[0].run();
+                reload.run();
+            });
+            looks.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        paintLooks[0] = () -> {
+            int cur = FaceIcons.look(prefs, st);
+            for (int i = 0; i < looks.getChildCount(); i++) {
+                TextView t = (TextView) looks.getChildAt(i);
+                boolean on = i == cur;
+                t.setBackground(round(on ? cAccent() : Theme.ov(0x14FFFFFF), 14));
+                t.setTextColor(on ? 0xFF101216 : TXT);
+                ((LinearLayout.LayoutParams) t.getLayoutParams()).setMargins(i == 0 ? 0 : dp(4), 0, i == looks.getChildCount() - 1 ? 0 : dp(4), 0);
+            }
+        };
+        paintLooks[0].run();
+        sheet.addView(looks, lp(-1, -2, 0, 0, 0, 16));
+
+        // ── tamaño ──
+        final TextView sizeTv = text("", 13, MUTED, "sans-serif-medium");
+        LinearLayout sh = new LinearLayout(this);
+        sh.setGravity(Gravity.CENTER_VERTICAL);
+        sh.addView(sectionHead("TAMAÑO"), new LinearLayout.LayoutParams(0, -2, 1));
+        sh.addView(sizeTv);
+        sheet.addView(sh, lp(-1, -2, 4, 0, 4, 2));
+        final SeekBar sb = new SeekBar(this);
+        sb.setMax(80);
+        sb.setProgress(FaceIcons.size(prefs, st) - 70);
+        android.content.res.ColorStateList acc = android.content.res.ColorStateList.valueOf(cAccent());
+        sb.setProgressTintList(acc);
+        sb.setThumbTintList(acc);
+        sb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Theme.ov(0x40FFFFFF)));
+        sizeTv.setText(FaceIcons.size(prefs, st) + " %");
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            int lastTick = -1;
+
+            @Override
+            public void onProgressChanged(SeekBar s, int pr, boolean user) {
+                int v = 70 + Math.round(pr / 5f) * 5;
+                sizeTv.setText(v + " %");
+                if (styled != null) styled.setIconScale(v / 100f);
+                if (user && v != lastTick) {
+                    lastTick = v;
+                    s.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar s) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar s) {
+                int v = 70 + Math.round(s.getProgress() / 5f) * 5;
+                prefs.edit().putInt("fiSz" + st, v).apply();
+                s.setProgress(v - 70);
+                if (styled != null) styled.setIconScale(v / 100f);
+            }
+        });
+        sheet.addView(sb, lp(-1, -2, 0, 0, 0, 12));
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        TextView resetAll = text("Restablecer todo", 13, MUTED, "sans-serif-medium");
+        resetAll.setPadding(dp(14), dp(10), dp(14), dp(10));
+        resetAll.setBackground(round(Theme.ov(0x14FFFFFF), 16));
+        resetAll.setOnClickListener(v -> {
+            FaceIcons.resetAll(this, st, n);
+            sb.setProgress(30);
+            sizeTv.setText("100 %");
+            paintLooks[0].run();
+            reload.run();
+        });
+        bottom.addView(resetAll);
+        bottom.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        TextView done = button("Listo");
+        done.setOnClickListener(v -> closeSettings());
+        bottom.addView(done);
+        sheet.addView(bottom, lp(-1, -2, 0, 4, 0, 4));
+
+        faceRefresh = () -> {
+            for (View o : cellViews) o.invalidate();
+        };
+        dim.addView(sheet, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        root.addView(dim, root.indexOfChild(fx), new FrameLayout.LayoutParams(-1, -1));
+        settingsSheet = dim;
+        syncPet();
+        dim.setAlpha(0f);
+        dim.animate().alpha(1f).setDuration(220).start();
+        sheet.setTranslationY(getResources().getDisplayMetrics().heightPixels * 0.6f);
+        sheet.animate().translationY(0).setDuration(480).setInterpolator(new DecelerateInterpolator(2.6f)).start();
+        // las celdas entran una tras otra
+        for (int i = 0; i < cellViews.size(); i++) {
+            View cv = cellViews.get(i);
+            cv.setAlpha(0f);
+            cv.setTranslationY(dp(18));
+            cv.animate().alpha(1f).translationY(0).setStartDelay(140 + i * 28L).setDuration(380)
+                    .setInterpolator(new DecelerateInterpolator(2.2f)).start();
+        }
+        final int fsel = sel[0];
+        hs.post(() -> {
+            View c0 = cellViews.get(fsel);
+            hs.smoothScrollTo(Math.max(0, c0.getLeft() - dp(40)), 0);
+        });
+    }
+
+    /** Elige un paquete instalado y luego el dibujo exacto para un acceso. */
+    void choosePackFor(final int st, final int slot) {
+        final List<String[]> packs = IconCache.installedPacks();
+        if (packs.isEmpty()) {
+            toast("No hay paquetes de íconos instalados. Instala uno (Arcticons, Lawnicons, Delta…) y vuelve aquí.");
+            return;
+        }
+        String cur = FaceIcons.pack(prefs, st);
+        if (packs.size() == 1) {
+            showPackGrid(st, slot, packs.get(0)[0], packs.get(0)[1]);
+            return;
+        }
+        String[] names = new String[packs.size()];
+        for (int i = 0; i < names.length; i++) names[i] = packs.get(i)[1] + (packs.get(i)[0].equals(cur) ? "  ✓" : "");
+        new AlertDialog.Builder(this, Theme.dlg())
+                .setTitle("¿De qué paquete?")
+                .setItems(names, (d, w) -> showPackGrid(st, slot, packs.get(w)[0], packs.get(w)[1])).show();
+    }
+
+    /** Cuadrícula con todos los íconos del paquete, con buscador; el sugerido para la app va primero. */
+    void showPackGrid(final int st, final int slot, final String pack, String packName) {
+        final AppInfo app = slot < stylePkgs.length ? faceApp(stylePkgs[slot]) : null;
+        final List<String> all = new ArrayList<>();
+        final List<String> shown = new ArrayList<>();
+        final int cellPx = dp(56);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(6), dp(16), 0);
+        final EditText q = new EditText(this);
+        q.setHint("Buscar ícono…");
+        q.setSingleLine(true);
+        q.setTextColor(TXT);
+        q.setHintTextColor(FAINT);
+        q.setBackground(round(Theme.ov(0x14FFFFFF), 14));
+        q.setPadding(dp(14), dp(10), dp(14), dp(10));
+        box.addView(q, lp(-1, -2, 0, 0, 0, 8));
+        final TextView info = text("Cargando " + packName + "…", 12, MUTED, "sans-serif");
+        box.addView(info, lp(-2, -2, 4, 0, 0, 6));
+        final android.widget.GridView grid = new android.widget.GridView(this);
+        grid.setNumColumns(android.widget.GridView.AUTO_FIT);
+        grid.setColumnWidth(dp(72));
+        grid.setVerticalSpacing(dp(6));
+        grid.setSelector(new android.graphics.drawable.ColorDrawable(0));
+        final android.util.LruCache<String, Bitmap> mem = new android.util.LruCache<String, Bitmap>(4 * 1024) {
+            @Override
+            protected int sizeOf(String k, Bitmap b) {
+                return b.getByteCount() / 1024;
+            }
+        };
+        final BaseAdapter ad = new BaseAdapter() {
+            @Override
+            public int getCount() {
+                return shown.size();
+            }
+
+            @Override
+            public Object getItem(int i) {
+                return shown.get(i);
+            }
+
+            @Override
+            public long getItemId(int i) {
+                return i;
+            }
+
+            @Override
+            public View getView(int i, View cv, ViewGroup parent) {
+                LinearLayout c = (LinearLayout) cv;
+                if (c == null) {
+                    c = new LinearLayout(MainActivity.this);
+                    c.setOrientation(LinearLayout.VERTICAL);
+                    c.setGravity(Gravity.CENTER_HORIZONTAL);
+                    c.setPadding(0, dp(6), 0, dp(4));
+                    ImageView iv = new ImageView(MainActivity.this);
+                    c.addView(iv, new LinearLayout.LayoutParams(cellPx, cellPx));
+                    TextView tv = text("", 10, MUTED, "sans-serif");
+                    tv.setSingleLine(true);
+                    tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    tv.setGravity(Gravity.CENTER);
+                    c.addView(tv, new LinearLayout.LayoutParams(dp(70), -2));
+                }
+                final String name = shown.get(i);
+                final ImageView iv = (ImageView) c.getChildAt(0);
+                ((TextView) c.getChildAt(1)).setText(FaceIcons.pretty(name));
+                iv.setTag(name);
+                Bitmap hit = mem.get(name);
+                if (hit != null) iv.setImageBitmap(hit);
+                else {
+                    iv.setImageDrawable(null);
+                    bg.execute(() -> {
+                        if (!name.equals(iv.getTag())) return;
+                        final Bitmap b = FaceIcons.packIcon(MainActivity.this, pack, name, cellPx);
+                        if (b != null) mem.put(name, b);
+                        ui.post(() -> {
+                            if (name.equals(iv.getTag())) {
+                                iv.setImageBitmap(b);
+                                iv.setAlpha(0f);
+                                iv.animate().alpha(1f).setDuration(160).start();
+                            }
+                        });
+                    });
+                }
+                return c;
+            }
+        };
+        grid.setAdapter(ad);
+        box.addView(grid, new LinearLayout.LayoutParams(-1, (int) (getResources().getDisplayMetrics().heightPixels * 0.5f)));
+        final AlertDialog dlg = new AlertDialog.Builder(this, Theme.dlg())
+                .setTitle("Ícono de " + (app != null ? app.label : "este acceso"))
+                .setView(box)
+                .setNegativeButton("Cerrar", null)
+                .create();
+        final Runnable filter = () -> {
+            String f = q.getText().toString().trim().toLowerCase(ES).replace(' ', '_');
+            shown.clear();
+            for (String s : all) if (f.isEmpty() || s.toLowerCase(ES).contains(f)) shown.add(s);
+            ad.notifyDataSetChanged();
+            info.setText(shown.size() + " íconos en " + packName);
+        };
+        q.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void afterTextChanged(android.text.Editable s) {
+                filter.run();
+            }
+        });
+        grid.setOnItemClickListener((p, v, pos, id) -> {
+            prefs.edit().putString("fi_" + st + "_" + slot, "pack:" + pack + "|" + shown.get(pos)).apply();
+            dlg.dismiss();
+            reloadFaceIcons();
+        });
+        dlg.show();
+        bg.execute(() -> {
+            final List<String> names = FaceIcons.names(this, pack);
+            final String best = app != null ? FaceIcons.nameFor(this, pack, app) : null;
+            ui.post(() -> {
+                all.clear();
+                if (best != null) {
+                    all.add(best);
+                    names.remove(best);
+                }
+                all.addAll(names);
+                if (all.isEmpty()) info.setText("No pude leer los íconos de " + packName);
+                else filter.run();
+            });
+        });
+    }
+
     void closeSettings() {
         final FrameLayout d = settingsSheet;
         if (d == null) return;
         settingsSheet = null;
+        faceRefresh = null;
         View sheet = d.getChildAt(0);
         sheet.animate().translationY(sheet.getHeight()).setDuration(260).setInterpolator(new DecelerateInterpolator()).start();
         d.animate().alpha(0f).setDuration(260).withEndAction(() -> {
@@ -9129,10 +9999,10 @@ public class MainActivity extends Activity implements Hub.Listener {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(10), dp(9), dp(12), dp(9));
-        r.setBackground(round(0x14FFFFFF, 18));
+        r.setBackground(round(Theme.ov(0x14FFFFFF), 18));
         TextView ic = text(emoji, 17, TXT, "sans-serif");
         ic.setGravity(Gravity.CENTER);
-        ic.setBackground(round(0x1FFFFFFF, 18));
+        ic.setBackground(round(Theme.ov(0x1FFFFFFF), 18));
         r.addView(ic, new LinearLayout.LayoutParams(dp(38), dp(38)));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -9167,7 +10037,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     }
 
     void pickSkin() {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Elige tu mascota")
                 .setItems(AuriPainter.SKIN_NAMES, (d, w) -> {
                     prefs.edit().putInt("auriSkin", w).apply();
@@ -9186,7 +10056,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         FrameLayout box = new FrameLayout(this);
         box.setPadding(dp(22), dp(8), dp(22), 0);
         box.addView(in);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setMessage(title)
                 .setView(box)
                 .setPositiveButton("Guardar", (d, w) -> {
@@ -9205,7 +10075,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         FrameLayout box = new FrameLayout(this);
         box.setPadding(dp(22), dp(8), dp(22), 0);
         box.addView(in);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setMessage(title)
                 .setView(box)
                 .setPositiveButton("Guardar", (d, w) -> {
@@ -9219,14 +10089,14 @@ public class MainActivity extends Activity implements Hub.Listener {
     void pickFx() {
         final String[] keys = {"fuego", "desintegrar", "zoom"};
         String[] names = {"🔥 Fuego (la pantalla se quema, estilo Linux)", "✨ Desintegrar (se deshace en pedacitos)", "Zoom simple"};
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Animación al abrir apps")
                 .setItems(names, (d, w) -> prefs.edit().putString("fx", keys[w]).apply())
                 .show();
     }
 
     void pickShape() {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Forma de los íconos")
                 .setItems(IconCache.SHAPE_NAMES, (d, w) -> {
                     IconCache.setShape(IconCache.SHAPES[w]);
@@ -9237,6 +10107,8 @@ public class MainActivity extends Activity implements Hub.Listener {
     /** Vuelve a pintar todo lo que muestra íconos. */
     void iconsChanged() {
         if (arcDrawer != null) arcDrawer.clearIcons();
+        if (cursiveDrawer != null) cursiveDrawer.trim();
+        if (orbitDrawer != null) orbitDrawer.trim();
         renderFavs();
         adapter.notifyDataSetChanged();
         renderFeedCard();
@@ -9254,6 +10126,32 @@ public class MainActivity extends Activity implements Hub.Listener {
         if (code == REQ_PHOTO) {
             if (res == RESULT_OK && data != null && data.getData() != null && pendingPhotoKey != null) savePhoto(pendingPhotoKey, data.getData());
             pendingPhotoKey = null;
+            return;
+        }
+        if (code == REQ_FACE) {
+            final int fs = pendingFaceSlot, fst = pendingFaceStyle;
+            pendingFaceSlot = pendingFaceStyle = -1;
+            if (res != RESULT_OK || data == null || data.getData() == null || fs < 0) return;
+            final Uri furi = data.getData();
+            bg.execute(() -> {
+                boolean ok = false;
+                try {
+                    android.graphics.ImageDecoder.Source src = android.graphics.ImageDecoder.createSource(getContentResolver(), furi);
+                    Bitmap b = android.graphics.ImageDecoder.decodeBitmap(src, (dec, info, s2) -> {
+                        dec.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                        int m = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                        dec.setTargetSampleSize(Math.max(1, m / 512));
+                    });
+                    ok = FaceIcons.saveFile(this, fst, fs, b);
+                    b.recycle();
+                } catch (Exception ignored) {
+                }
+                final boolean fine = ok;
+                ui.post(() -> {
+                    if (!fine) toast("No pude usar esa imagen");
+                    reloadFaceIcons();
+                });
+            });
             return;
         }
         if (code != REQ_ICON || res != RESULT_OK || data == null || data.getData() == null || pendingIconApp == null) return;
@@ -9290,7 +10188,7 @@ public class MainActivity extends Activity implements Hub.Listener {
         }
         String[] names = new String[l.size()];
         for (int i = 0; i < l.size(); i++) names[i] = l.get(i)[1];
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("IA de la barra de abajo")
                 .setItems(names, (d, w) -> {
                     prefs.edit().putString("aiPkg", l.get(w)[0]).apply();
@@ -9301,7 +10199,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     void pickCutDay() {
         String[] days = new String[28];
         for (int i = 0; i < 28; i++) days[i] = "Día " + (i + 1);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("¿Qué día empieza tu plan de datos?")
                 .setItems(days, (d, w) -> {
                     prefs.edit().putInt("cutDay", w + 1).apply();
@@ -9353,7 +10251,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                 (Settings.canDrawOverlays(this) ? "✓ " : "✗ ") + "Mostrar sobre otras apps (luz, chat, audífonos)",
                 (nm.isNotificationPolicyAccessGranted() ? "✓ " : "✗ ") + "No molestar",
         };
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, Theme.dlg())
                 .setTitle("Permisos de Aura")
                 .setItems(items, (d, w) -> {
                     if (w == 0) safeStart(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
@@ -9437,13 +10335,13 @@ public class MainActivity extends Activity implements Hub.Listener {
 
     View divider() {
         View v = new View(this);
-        v.setBackgroundColor(0x1FFFFFFF);
+        v.setBackgroundColor(Theme.ov(0x1FFFFFFF));
         return v;
     }
 
     ImageView artView(int radiusDp) {
         ImageView iv = new ImageView(this);
-        iv.setBackground(round(0x26FFFFFF, radiusDp));
+        iv.setBackground(round(Theme.ov(0x26FFFFFF), radiusDp));
         iv.setClipToOutline(true);
         iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         iv.setImageResource(R.drawable.ic_note);

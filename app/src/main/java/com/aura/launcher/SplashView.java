@@ -162,7 +162,7 @@ final class SplashView extends View {
         tx.setLetterSpacing(0.42f);
         tx.setColor(0xFFB9C4FF);
         tx.setAlpha((int) (ta * 0.85f));
-        c.drawText("DIEGO G", cx, ty + 26 * d, tx);
+        c.drawText("by: Diego García", cx, ty + 26 * d, tx);
         // Auri se asoma y saluda
         float pa = seg(t, 0.46f, 0.72f) * (1 - seg(t, 0.8f, 0.95f));
         if (pa > 0.01f) {

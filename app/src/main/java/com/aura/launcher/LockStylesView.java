@@ -33,18 +33,18 @@ public class LockStylesView extends View {
             "Anillo de batería", "Calendario oscuro", "Reloj de tarjeta", "Gato pescador", "Columna", "Aura de color", "Carga",
             "Puntos del año", "Cristal vino", "Menos es más", "Cristal",
             "Conejo enojado", "Árbol en la niebla", "Montañas de cristal", "Hojas verdes", "Pájaro en vuelo", "Verde creativo",
-            "Once", "Patrón oscuro", "Buen día", "Curva S"};
+            "Once", "Patrón oscuro", "Buen día", "Curva S", "Año en colores"};
     static final boolean[] LIGHT = {true, false, false, false, false, true, false, true, false, false, false, false, false, false, false, true, true, false, false, true, true,
-            false, true, false, false, false, false, false, false, false, false};
+            false, true, false, false, false, false, false, false, false, false, false};
     /** Contraste extra para el AOD: el fondo medio se va a negro y solo queda lo que resalta. */
     static final float[] AOD_K = {2f, 1, 1, 1, 1, 1, 1, 1, 2.4f, 1.4f, 1.4f, 1.4f, 1.5f, 1, 1.2f, 1.2f, 1.2f, 2.5f, 1.4f, 1.2f, 1.2f,
-            1.6f, 2f, 1.5f, 1.5f, 1.5f, 1.5f, 1.3f, 1.3f, 1.3f, 1.2f};
+            1.6f, 2f, 1.5f, 1.5f, 1.5f, 1.5f, 1.3f, 1.3f, 1.3f, 1.2f, 1};
     static final float[] AOD_OFF = {-190, 0, 0, 0, 0, 0, 0, 0, -370, -100, -75, -65, -45, 0, -20, -20, -20, -470, -110, -20, -25,
-            -60, -190, -40, -40, -60, -60, -20, -10, -10, -10};
+            -60, -190, -40, -40, -60, -60, -20, -10, -10, -10, 0};
     public static final int[] ACCENT = {0xFF7FB8AE, 0xFFE0A77A, 0xFFFFFFFF, 0xFFE53935, 0xFFFFFFFF, 0xFF333333,
             0xFF2BE39A, 0xFFE53935, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFE06666,
             0xFFF5C518, 0xFF2F6FD8, 0xFFFFFFFF, 0xFF9B7BFF, 0xFFFF6A2B, 0xFFE5484D, 0xFFE6B87A, 0xFFF26A21, 0xFFFF6B35,
-            0xFFFFFFFF, 0xFF1E3A8A, 0xFFBFD4EA, 0xFF2FA3A3, 0xFFFFFFFF, 0xFFB6E34A, 0xFFCBC5C5, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
+            0xFFFFFFFF, 0xFF1E3A8A, 0xFFBFD4EA, 0xFF2FA3A3, 0xFFFFFFFF, 0xFFB6E34A, 0xFFCBC5C5, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFB238};
 
     public interface Listener {
         void onUnlock();
@@ -72,7 +72,7 @@ public class LockStylesView extends View {
         public String weatherDesc = "";
         public int batt = 100;
         public boolean charging, playing, torch;
-        public String name = "DIEGO G";
+        public String name = "";
         public int accent;
     }
 
@@ -185,7 +185,9 @@ public class LockStylesView extends View {
     }
 
     public void setLockStyle(int s) {
-        style = Math.max(0, Math.min(NAMES.length - 1, s));
+        s = Math.max(0, Math.min(NAMES.length - 1, s));
+        if (s != style) dotsAt = SystemClock.uptimeMillis();
+        style = s;
         invalidate();
     }
 
@@ -212,6 +214,7 @@ public class LockStylesView extends View {
         for (int i : new int[]{5, 7, 15, 16, 19, 20}) AMO_LIGHT[i] = true;
         AMO_KEEP[22] = true; // usa su versión nocturna
         AMO_KEEP[8] = true;
+        AMO_KEEP[31] = true;
     }
 
     private int[] amoRow;
@@ -330,7 +333,7 @@ public class LockStylesView extends View {
     // ───────────────────────── utilidades ─────────────────────────
 
     static final float[] STYLE_U = {0.85f, 1, 1, 0.85f, 1, 0.85f, 0.9f, 0.9f, 1, 1, 0.8f, 1,
-            0.9f, 1, 1, 1, 0.92f, 0.9f, 0.88f, 1, 0.85f, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+            0.9f, 1, 1, 1, 0.92f, 0.9f, 0.88f, 1, 0.85f, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
     private float dp(float v) {
         return v * d * u * (style >= 0 && style < STYLE_U.length ? STYLE_U[style] : 1f);
@@ -601,6 +604,7 @@ public class LockStylesView extends View {
             case 28: pattern(c); break;
             case 29: goodDay(c); break;
             case 30: curveS(c); break;
+            case 31: yearColors(c); break;
             default:
                 tree(c);
         }
@@ -1512,6 +1516,181 @@ public class LockStylesView extends View {
         int dl = days - doy;
         t(c, dl + (dl == 1 ? " día restante" : " días restantes"), W - m - dp(22), bt + bh - dp(20), 10, mono, 0xFFFFFFFF, Paint.Align.RIGHT, 0);
         t(c, time() + " · " + data.batt + "% · " + data.name, W / 2f, bt + bh + dp(22), 10, med, 0xFFFFFFFF, Paint.Align.CENTER, 0);
+    }
+
+    // 31 · Año en colores: cada día del año es un punto; el color dice el mes, lo vivido se enciende.
+    static final int[] MONTH_COL = {0xFF34C759, 0xFF63CF4C, 0xFF9AD33C, 0xFFD0D43A, 0xFFFFD23F, 0xFFFFB238,
+            0xFFFF9330, 0xFFFF6E36, 0xFFF5484D, 0xFFE23B6E, 0xFFB44BD6, 0xFF8A5CF6};
+    static final String[] YEAR_QUOTES = {"Disciplina hoy. Libertad mañana.", "Constancia hoy. Fruto mañana.", "Paso a paso. Día a día.",
+            "Siembra hoy. Cosecha mañana.", "Fe hoy. Paz siempre."};
+    private long dotsAt = SystemClock.uptimeMillis();
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        dotsAt = SystemClock.uptimeMillis();
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int v) {
+        super.onWindowVisibilityChanged(v);
+        if (v == VISIBLE) dotsAt = SystemClock.uptimeMillis();
+    }
+
+    private void yearColors(Canvas c) {
+        c.drawColor(0xFF1B1B1D);
+        boolean live = !aod && isAttachedToWindow();
+        long now = SystemClock.uptimeMillis();
+        float el = live ? (now - dotsAt) : 1e9f;
+        Typeface semi = Fx.f("inter_600"), i4 = Fx.f("inter_400"), i5 = Fx.f("inter_500");
+        Calendar k = Calendar.getInstance();
+        int doy = k.get(Calendar.DAY_OF_YEAR), days = k.getActualMaximum(Calendar.DAY_OF_YEAR);
+        Calendar j1 = Calendar.getInstance();
+        j1.set(Calendar.DAY_OF_YEAR, 1);
+        int off = (j1.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+        // cabecera: fecha chica y hora grande en gris claro
+        float head = Math.min(1f, el / 520f);
+        float hq = 1f - (1f - head) * (1f - head) * (1f - head);
+        float top = H * 0.075f;
+        String date = cap1(data.weekdayShort) + " " + data.day + " " + cap1(mon3());
+        t(c, date, W / 2f, top + dp(18) - (1f - hq) * dp(10), 16, i5, al(0xFFE5E5EA, hq), Paint.Align.CENTER, 0.01f);
+        String tm = time();
+        if (tm.startsWith("0") && tm.length() > 4) tm = tm.substring(1);
+        float ts0 = 96;
+        while (tw(tm, ts0, semi, -0.03f) > W * 0.62f && ts0 > 44) ts0 -= 2;
+        t(c, tm, W / 2f, top + dp(104) - (1f - hq) * dp(16), ts0, semi, al(0xE0D1D1D6, hq), Paint.Align.CENTER, -0.03f);
+        // rejilla: dos semanas por fila, como en la referencia
+        int cols = 14, rows = (off + days + cols - 1) / cols;
+        float gx0 = W * 0.14f, gx1 = W * 0.86f;
+        float gy0 = top + dp(140), gy1 = H * 0.815f;
+        float cs = (gx1 - gx0) / cols, rs = Math.min(cs, (gy1 - gy0 - dp(22)) / rows);
+        String[] hd = {"L", "M", "M", "J", "V", "S", "D"};
+        for (int i = 0; i < 7; i++)
+            t(c, hd[i], gx0 + cs * (2 * i + 1f), gy0 + dp(8), 12, i5, al(0xFFE5E5EA, hq), Paint.Align.CENTER, 0);
+        float gy = gy0 + dp(22), dr = Math.min(cs, rs) * 0.34f;
+        int todayCell = off + doy - 1;
+        float tcx = gx0 + cs * (todayCell % cols + 0.5f), tcy = gy + rs * (todayCell / cols + 0.5f);
+        float maxD = (float) Math.hypot(W, H * 0.7f);
+        boolean anim = false;
+        Calendar mc = Calendar.getInstance();
+        mc.set(Calendar.DAY_OF_YEAR, 1);
+        for (int i = 0; i < days; i++) {
+            int month = mc.get(Calendar.MONTH), dom = mc.get(Calendar.DAY_OF_MONTH);
+            mc.add(Calendar.DAY_OF_YEAR, 1);
+            int cell = off + i;
+            float cx = gx0 + cs * (cell % cols + 0.5f), cy = gy + rs * (cell / cols + 0.5f);
+            // onda que sale desde hoy
+            float dist = (float) Math.hypot(cx - tcx, cy - tcy) / maxD;
+            float tt = (el - 120 - dist * 700f) / 420f;
+            if (tt < 1f) anim = true;
+            if (tt <= 0f) continue;
+            tt = Math.min(1f, tt);
+            float q = tt - 1f;
+            float pop = 1f + q * q * (2.6f * q + 1.6f);
+            float fa = Math.min(1f, tt * 1.4f);
+            boolean past = i < doy - 1, today = i == doy - 1;
+            boolean fest = isFiesta(month + 1, dom);
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(null);
+            if (today) continue; // hoy va como anillo, abajo
+            if (fest) {
+                // festivo: estrellita (de color si ya pasó, clara si viene)
+                p.setColor(al(past ? MONTH_COL[month] : 0xFF3A3A3C, fa));
+                c.drawCircle(cx, cy, dr * pop, p);
+                star(c, cx, cy, dr * 0.72f * pop, al(past ? 0xFFFFFFFF : 0xFFEDEDF2, fa));
+            } else {
+                p.setColor(al(past ? MONTH_COL[month] : 0xFF3A3A3C, fa));
+                c.drawCircle(cx, cy, dr * pop, p);
+            }
+        }
+        // hoy: anillo hueco del color del mes; respira unos segundos y luego queda quieto
+        float br = live ? Math.max(0f, 1f - el / 7000f) : 0f;
+        float ph = (float) (0.5 + 0.5 * Math.sin((el / 1400.0) * Math.PI * 2));
+        int mcol = MONTH_COL[k.get(Calendar.MONTH)];
+        st.setStyle(Paint.Style.STROKE);
+        st.setStrokeWidth(Math.max(1.5f, dr * 0.26f));
+        st.setColor(al(mcol, Math.min(1f, el / 900f)));
+        c.drawCircle(tcx, tcy, dr * (0.9f + 0.18f * ph * br), st);
+        if (br > 0f) {
+            st.setStrokeWidth(Math.max(1f, dr * 0.16f));
+            st.setColor(al(mcol, 0.45f * (1f - ph) * br));
+            c.drawCircle(tcx, tcy, dr * (1.5f + 0.9f * ph), st);
+            anim = true;
+        }
+        // frase: primeras palabras de cada parte en color
+        float qy = Math.max(gy + rs * rows + dp(36), H * 0.865f);
+        float qa = Math.min(1f, Math.max(0f, (el - 700) / 600f));
+        String qt = YEAR_QUOTES[(data.year * 7 + doy / 7) % YEAR_QUOTES.length];
+        float qs = 14.5f;
+        while (tw(qt, qs, i5, 0) > W * 0.86f && qs > 10) qs -= 0.5f;
+        twoTone(c, qt, W / 2f, qy + (1f - qa) * dp(8), qs, i5, qa);
+        // abajo: linterna, días que quedan y cámara
+        int left = days - doy;
+        int pct = Math.round(100f * doy / days);
+        space(c);
+        roundBtn(c, "flashlight", 150, 2170, 64, data.torch, A_TORCH);
+        roundBtn(c, "camera", 930, 2170, 64, false, A_CAMERA);
+        c.restore();
+        float sy = Bg.oy(W, H) + 2180 * Bg.sc(W, H);
+        t(c, left + "d restantes · " + pct + "%", W / 2f, sy, 11, i5, al(0xFFE5E5EA, qa), Paint.Align.CENTER, 0.01f);
+        if (anim && live) postInvalidateOnAnimation();
+    }
+
+    private static String cap1(String s) {
+        if (s == null || s.isEmpty()) return "";
+        s = s.replace(".", "");
+        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    private static boolean isFiesta(int m, int d) {
+        for (int[] f : FIESTAS) if (f[0] == m && f[1] == d) return true;
+        return false;
+    }
+
+    /** Estrella de cinco puntas. */
+    private void star(Canvas c, float cx, float cy, float r, int col) {
+        Path sp = new Path();
+        for (int i = 0; i < 10; i++) {
+            double ang = -Math.PI / 2 + i * Math.PI / 5;
+            float rr = i % 2 == 0 ? r : r * 0.45f;
+            float x = cx + (float) Math.cos(ang) * rr, y = cy + (float) Math.sin(ang) * rr;
+            if (i == 0) sp.moveTo(x, y);
+            else sp.lineTo(x, y);
+        }
+        sp.close();
+        p.setShader(null);
+        p.setColor(col);
+        c.drawPath(sp, p);
+    }
+
+    /** Frase centrada: la primera palabra de cada parte (separadas por punto o coma) va en color, el resto en blanco. */
+    private void twoTone(Canvas c, String q, float cx, float y, float sz, Typeface tf, float a) {
+        int[] accent = {0xFF30D158, 0xFF7D7AFF};
+        java.util.List<String> seg = new java.util.ArrayList<>();
+        java.util.List<Integer> col = new java.util.ArrayList<>();
+        String[] words = q.split(" ");
+        boolean start = true;
+        int part = 0;
+        for (int i = 0; i < words.length; i++) {
+            String w = words[i] + (i < words.length - 1 ? " " : "");
+            seg.add(w);
+            col.add(start ? accent[part % 2] : 0xFFF2F2F7);
+            if (start) part++;
+            start = words[i].endsWith(".") || words[i].endsWith(",");
+        }
+        tp.setStyle(Paint.Style.FILL);
+        tp.setShader(null);
+        tp.setTypeface(tf);
+        tp.setTextSize(dp(ts(sz)));
+        tp.setLetterSpacing(0);
+        tp.setTextAlign(Paint.Align.LEFT);
+        float tot = tp.measureText(q);
+        float x = cx - tot / 2f;
+        for (int i = 0; i < seg.size(); i++) {
+            tp.setColor(al(col.get(i), a));
+            c.drawText(seg.get(i), x, y, tp);
+            x += tp.measureText(seg.get(i));
+        }
     }
 
     private float insetGuess() {

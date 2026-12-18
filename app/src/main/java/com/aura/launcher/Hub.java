@@ -164,6 +164,19 @@ final class Hub {
         }
     }
 
+    // guardar el historial cuesta; con muchas notificaciones seguidas se agrupa en una sola escritura
+    private static final android.os.Handler hFeed = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static Context feedCtx;
+    private static final Runnable feedSave = () -> {
+        if (feedCtx != null) saveFeed(feedCtx);
+    };
+
+    static void saveFeedLater(Context c) {
+        feedCtx = c.getApplicationContext();
+        hFeed.removeCallbacks(feedSave);
+        hFeed.postDelayed(feedSave, 3000);
+    }
+
     static void clearFeed(Context c) {
         feed.clear();
         saveFeed(c);

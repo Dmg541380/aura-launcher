@@ -306,7 +306,7 @@ public class LockActivity extends Activity {
         dt.weatherDesc = MainActivity.weatherDesc(prefs.getInt("wCode", 0));
         dt.batt = batt;
         dt.charging = charging;
-        dt.name = prefs.getString("panelName", "DIEGO G");
+        dt.name = prefs.getString("panelName", "").trim();
         dt.torch = torchOn;
         int st = prefs.getInt("lockStyle", 0);
         dt.accent = prefs.getInt("la" + st, LockStylesView.ACCENT[Math.max(0, Math.min(LockStylesView.ACCENT.length - 1, st))]);

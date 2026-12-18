@@ -189,6 +189,54 @@ final class IconCache {
         });
     }
 
+    /** Ícono a color recortado en círculo, sin acabado (burbujas del cajón tipo reloj). */
+    static void circle(final AppInfo a, final int px, final Done cb) {
+        final String k = "circ:" + a.key() + ":" + px;
+        Bitmap b = lru.get(k);
+        if (b != null) {
+            cb.on(b);
+            return;
+        }
+        ex.execute(() -> {
+            Bitmap bm = null;
+            try {
+                bm = renderBase(a, px, CIRCLE);
+            } catch (Throwable ignored) {
+            }
+            if (bm != null) lru.put(k, bm);
+            final Bitmap out = bm;
+            main.post(() -> cb.on(out));
+        });
+    }
+
+    /**
+     * Burbuja para el cajón circular: el ícono con tu forma y tu acabado. Si la forma es "original", se recorta en
+     * squircle para que siga siendo burbuja.
+     */
+    static void bubble(final AppInfo a, final int px, final Done cb) {
+        final String k = "bub:" + key(a) + ":" + px;
+        Bitmap b = lru.get(k);
+        if (b != null) {
+            cb.on(b);
+            return;
+        }
+        ex.execute(() -> {
+            Bitmap bm = null;
+            try {
+                bm = shape == ORIGINAL ? renderBase(a, px, SQUIRCLE) : render(a, px, shape);
+            } catch (Throwable ignored) {
+            }
+            if (bm != null) lru.put(k, bm);
+            final Bitmap out = bm;
+            main.post(() -> cb.on(out));
+        });
+    }
+
+    /** Forma con la que se recorta la burbuja del cajón circular. */
+    static int bubbleShape() {
+        return shape == ORIGINAL ? SQUIRCLE : shape;
+    }
+
     /** Ícono con un acabado fijo, sin importar el acabado general (el dock siempre va en vidrio). */
     static void getStyled(final AppInfo a, final int st, final Done cb) {
         final String k = a.key() + "#" + shape + "#fixed" + st;
@@ -289,6 +337,11 @@ final class IconCache {
         lru.evictAll();
     }
 
+    /** Ícono a todo color con la forma pedida, sin acabado (editor de íconos por carátula). */
+    static Bitmap plain(AppInfo a, int s, int shp) {
+        return renderBase(a, s, shp);
+    }
+
     static Bitmap render(AppInfo a, int s, int shp) {
         if (shp == ORIGINAL) return renderBase(a, s, ORIGINAL);
         Bitmap base = renderBase(a, s, CIRCLE);
@@ -338,9 +391,7 @@ final class IconCache {
         // el contenido redondo crece un poco para llenar la forma
         float g = shp == HEX || shp == FLOWER ? 1.0f : 1.06f, o = (w * g - w) / 2f;
         c.drawBitmap(round, null, new RectF(-o, -o, w + o, w + o), p);
-        Paint m = new Paint(Paint.ANTI_ALIAS_FLAG);
-        m.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        c.drawPath(path, m);
+        cut(c, path);
         // borde de luz de vidrio
         Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
         rim.setStyle(Paint.Style.STROKE);
@@ -1273,9 +1324,19 @@ final class IconCache {
     }
 
     private static void mask(Canvas c, int s, int shp) {
+        cut(c, path(shp, s));
+    }
+
+    /**
+     * Borra todo lo que queda fuera de la forma. (Con DST_IN y un trazo, Android solo toca los píxeles que cubre
+     * el trazo y deja intactas las esquinas: por eso los íconos salían cuadrados. Se borra el exterior.)
+     */
+    static void cut(Canvas c, Path shape) {
+        Path out = new Path(shape);
+        out.setFillType(shape.getFillType() == Path.FillType.EVEN_ODD ? Path.FillType.INVERSE_EVEN_ODD : Path.FillType.INVERSE_WINDING);
         Paint m = new Paint(Paint.ANTI_ALIAS_FLAG);
-        m.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        c.drawPath(path(shp, s), m);
+        m.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        c.drawPath(out, m);
     }
 
     static Path path(int shp, float s) {

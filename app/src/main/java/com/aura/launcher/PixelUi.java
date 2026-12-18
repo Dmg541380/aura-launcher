@@ -91,8 +91,9 @@ final class PixelUi {
             float w = 52 * d, h = 32 * d;
             float x0 = (getWidth() - w) / 2f, y0 = (getHeight() - h) / 2f;
             r.set(x0, y0, x0 + w, y0 + h);
-            int trackOff = 0xFF24262C, outline = 0xFF8E9099;
-            int trackOn = accent;
+            boolean lt = Theme.light;
+            int trackOff = lt ? 0xFFE2E4EA : 0xFF24262C, outline = lt ? 0xFF767983 : 0xFF8E9099;
+            int trackOn = lt ? tone(accent, 0f) : accent;
             p.setStyle(Paint.Style.FILL);
             p.setColor(mix(trackOff, trackOn, pos));
             c.drawRoundRect(r, h / 2, h / 2, p);
@@ -108,7 +109,7 @@ final class PixelUi {
             float cx = x0 + 16 * d + (w - 32 * d) * pos, cy = y0 + h / 2;
             p.setStyle(Paint.Style.FILL);
             p.setColor(mix(outline, tone(accent, 0f) | 0xFF000000, pos));
-            if (pos > 0.5f) p.setColor(mix(0xFF8E9099, 0xFF10131A, pos));
+            if (pos > 0.5f) p.setColor(lt ? mix(0xFF767983, 0xFFFFFFFF, pos) : mix(0xFF8E9099, 0xFF10131A, pos));
             c.drawCircle(cx, cy, rad, p);
             if (pos > 0.6f) {
                 float a = (pos - 0.6f) / 0.4f;
@@ -116,7 +117,7 @@ final class PixelUi {
                 p.setStrokeWidth(2 * d);
                 p.setStrokeCap(Paint.Cap.ROUND);
                 p.setStrokeJoin(Paint.Join.ROUND);
-                p.setColor(accent);
+                p.setColor(trackOn);
                 p.setAlpha((int) (255 * a));
                 check.rewind();
                 check.moveTo(cx - 4.5f * d, cy + 0.2f * d);

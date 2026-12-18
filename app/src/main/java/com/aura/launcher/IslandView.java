@@ -74,7 +74,7 @@ final class IslandView extends View {
     }
 
     private String greetName() {
-        String n = Hub.prefs(getContext()).getString("panelName", "DIEGO G").trim();
+        String n = Hub.prefs(getContext()).getString("panelName", "").trim();
         if (n.isEmpty()) return "";
         String w = n.split("\\s+")[0];
         return w.substring(0, 1).toUpperCase() + w.substring(1).toLowerCase();
@@ -151,6 +151,11 @@ final class IslandView extends View {
     private int demo; // vista previa en Ajustes: 0 reposo · 1 música · 2 llamada · 3 entrante
     private Hub.Call demoCall;
     private int borderMode, borderCol = 0xFFFFFFFF, animMode = 1;
+    // forma (Aura 5): 0 píldora · 1 círculo · 2 muesca · 3 gota
+    static final String[] SHAPES = {"Píldora", "Círculo", "Muesca", "Gota"};
+    private int shape;
+    private float roundK = 1f, circleDp = 30, earDp = 9;
+    private final Path shp = new Path(), shp2 = new Path();
     private boolean glowMusic = true, glowNotif = true;
     private long haloAt, seenGlowAt, stretchAt;
     private final Paint gp = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -170,6 +175,10 @@ final class IslandView extends View {
         borderMode = sp.getInt("islBorder", 0);
         borderCol = sp.getInt("islBorderCol", 0xFFFFFFFF);
         animMode = sp.getInt("islAnim", 1);
+        shape = Math.max(0, Math.min(3, sp.getInt("islShape", 0)));
+        roundK = Math.max(0.15f, Math.min(1f, sp.getInt("islRound", 100) / 100f));
+        circleDp = sp.getInt("islCircle", 30);
+        earDp = sp.getInt("islEar", 9);
         glowMusic = sp.getBoolean("islGlowMusic", true);
         glowNotif = sp.getBoolean("islGlowNotif", true);
         int skin = sp.getInt("auriSkin", AuriPainter.SKIN_MANDA);
@@ -572,7 +581,11 @@ final class IslandView extends View {
                 break;
             }
             default:
-                if (always) {
+                if (always && (shape == 1 || shape == 3)) {
+                    // círculo (o gota) del tamaño elegido, centrado en la cámara
+                    float w0 = Math.max(circleDp * d, camH + 4 * d);
+                    r.set(camX - w0 / 2, camY - w0 / 2, camX + w0 / 2, camY + w0 / 2);
+                } else if (always) {
                     // píldora en reposo alrededor de la cámara, como el iPhone
                     r.set(camX - 46 * d * wk, camY - h / 2, camX + 46 * d * wk, camY + h / 2);
                 } else {
@@ -583,6 +596,56 @@ final class IslandView extends View {
         if (r.width() < r.height() && st != ST_EXPANDED && st != ST_RING) r.set(r.centerX() - r.height() / 2, r.top, r.centerX() + r.height() / 2, r.bottom);
         if (r.left < 8 * d) r.offset(8 * d - r.left, 0);
         if (r.right > W - 8 * d) r.offset(W - 8 * d - r.right, 0);
+    }
+
+    /** Radio de esquina según la forma y la redondez elegida. */
+    private float shapeRad(float rad) {
+        if (shape == 1) return rad;
+        return Math.max(5 * d, rad * roundK);
+    }
+
+    /**
+     * Contorno de la isla. Píldora y círculo: rectángulo redondeado. Muesca: pegada arriba con orejas cóncavas
+     * a los lados. Gota: círculo que se estira hacia el borde con un cuello suave.
+     */
+    private Path shapePath(RectF r, float rad, Path out) {
+        out.reset();
+        float rr = shapeRad(rad);
+        boolean rest = state == ST_HIDDEN && morph >= 1;
+        boolean notch = shape == 2 || (shape == 3 && !rest);
+        if (shape == 3 && rest) {
+            // gota en reposo: círculo + cuello que sube hasta el borde
+            float cx = r.centerX(), cy = r.centerY(), R = r.width() / 2f, nk = R * 0.55f, e = Math.max(3 * d, earDp * d * 0.8f);
+            out.addCircle(cx, cy, R, Path.Direction.CW);
+            shp2.reset();
+            shp2.moveTo(cx - nk - e, -1);
+            shp2.quadTo(cx - nk, 0, cx - nk, Math.min(e, cy - R * 0.6f));
+            shp2.lineTo(cx - nk * 0.95f, cy);
+            shp2.lineTo(cx + nk * 0.95f, cy);
+            shp2.lineTo(cx + nk, Math.min(e, cy - R * 0.6f));
+            shp2.quadTo(cx + nk, 0, cx + nk + e, -1);
+            shp2.close();
+            out.op(shp2, Path.Op.UNION);
+            return out;
+        }
+        if (!notch) {
+            out.addRoundRect(r, rr, rr, Path.Direction.CW);
+            return out;
+        }
+        float e = earDp * d, top = -2 * d, b = r.bottom, l = r.left, rt = r.right;
+        rr = Math.min(rr, (b - 0) / 2f);
+        out.moveTo(l - e, top);
+        out.lineTo(rt + e, top);
+        out.lineTo(rt + e, 0);
+        out.quadTo(rt, 0, rt, Math.min(e, b - rr));
+        out.lineTo(rt, b - rr);
+        out.quadTo(rt, b, rt - rr, b);
+        out.lineTo(l + rr, b);
+        out.quadTo(l, b, l, b - rr);
+        out.lineTo(l, Math.min(e, b - rr));
+        out.quadTo(l, 0, l - e, 0);
+        out.close();
+        return out;
     }
 
     // ───────── dibujo ─────────
@@ -624,7 +687,8 @@ final class IslandView extends View {
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
         p.setColor(0xFF000000);
-        c.drawRoundRect(pill, rad, rad, p);
+        if (shape == 0 && roundK >= 0.999f) c.drawRoundRect(pill, rad, rad, p);
+        else c.drawPath(shapePath(pill, rad, shp), p);
         drawBorder(c, rad, tt);
         if (state == ST_EXPANDED) {
             // borde de luz muy sutil, como el vidrio de iOS
@@ -722,7 +786,8 @@ final class IslandView extends View {
             gp.setMaskFilter(blurBig);
             gp.setColor(artColor);
             gp.setAlpha((int) (90 + 70 * beat));
-            c.drawRoundRect(pill, rad, rad, gp);
+            if (shape == 0 && roundK >= 0.999f) c.drawRoundRect(pill, rad, rad, gp);
+            else c.drawPath(shapePath(pill, rad, shp), gp);
             float k = (now - haloAt) / 1500f;
             if (k < 1) {
                 gr.set(pill);
@@ -749,7 +814,8 @@ final class IslandView extends View {
             gp.setAlpha((int) (255 * env));
             gp.setStrokeWidth(10 * d);
             gp.setMaskFilter(blurBig);
-            c.drawRoundRect(pill, rad, rad, gp);
+            if (shape == 0 && roundK >= 0.999f) c.drawRoundRect(pill, rad, rad, gp);
+            else c.drawPath(shapePath(pill, rad, shp), gp);
             gp.setMaskFilter(null);
             gp.setStrokeWidth(2.5f * d);
             gr.set(pill);
@@ -777,12 +843,15 @@ final class IslandView extends View {
         bp.setAlpha(aod ? 120 : 255);
         bp.setStrokeWidth(sw * 3);
         bp.setMaskFilter(blurSmall);
-        c.drawRoundRect(pill, rad, rad, bp);
+        if (shape == 0 && roundK >= 0.999f) c.drawRoundRect(pill, rad, rad, bp);
+        else c.drawPath(shapePath(pill, rad, shp), bp);
         bp.setMaskFilter(null);
         bp.setStrokeWidth(sw);
-        gr.set(pill);
-        gr.inset(-sw / 2, -sw / 2);
-        c.drawRoundRect(gr, rad + sw / 2, rad + sw / 2, bp);
+        if (shape == 0 && roundK >= 0.999f) {
+            gr.set(pill);
+            gr.inset(-sw / 2, -sw / 2);
+            c.drawRoundRect(gr, rad + sw / 2, rad + sw / 2, bp);
+        } else c.drawPath(shp, bp);
         bp.setShader(null);
     }
 

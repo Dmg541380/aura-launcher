@@ -38,6 +38,8 @@ with Auri, a little mascot that reacts to Wi‑Fi, charging, music and notificat
 - **Isla de música** estilo Apple, con carátula, color de la portada y barra para adelantar. Se lleva bien con [DMG Sound](https://github.com/Dmg541380/dmg-sound).
 - **Hoy:** notificaciones de tus redes escritas como frases, gigas del mes, tiempo en pantalla y uso de IA del día.
 - **Muchos estilos de inicio y de bloqueo**, íconos redondos y personalizables, dock de vidrio y paquetes de íconos (Circo, Appstract o cualquiera instalado).
+- **Modo claro y oscuro** para toda la interfaz, editor de íconos por carátula (app, foto, paquete, tamaño) e isla dinámica con forma de píldora, círculo, muesca o gota.
+- **Cuatro menús de apps:** rueda, lista, cursivo sobre el fondo difuminado y circular en esfera o panal.
 - **Ajustes en una sola pantalla**, sin menús dentro de menús.
 - **Liviano:** sin librerías externas, pausa las animaciones al salir y libera memoria.
 
