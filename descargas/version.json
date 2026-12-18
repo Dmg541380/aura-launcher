@@ -1,8 +1,8 @@
 {
   "android": {
-    "versionCode": 8,
-    "versionName": "5.4",
-    "url": "https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.4.apk",
-    "notas": "Hogar de cristal con Wi-Fi, linterna, alarma y música reales; la alarma abre el reloj y tiene botón para crear una; tamaño de íconos y de la esfera en el menú circular."
+    "versionCode": 9,
+    "versionName": "5.5",
+    "url": "https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.5.apk",
+    "notas": "Avisos junto a la isla con onda verde: tócalos para verlos o responder y deslízalos para descartarlos. Ajustes más simples, menos memoria y textos derechos en todos los estilos."
   }
 }
