@@ -3563,6 +3563,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     void openDrawer() {
         if (drawerOpen) return;
         drawerOpen = true;
+        if (styled != null) styled.setCovered(true); // tapado por el cajón y difuminado: no hace falta animarlo
         pet.bringToFront();
         syncPet();
         setIsland(false);
@@ -3614,6 +3615,7 @@ public class MainActivity extends Activity implements Hub.Listener {
     void closeDrawer(boolean animate) {
         if (!drawerOpen) return;
         drawerOpen = false;
+        if (styled != null) styled.setCovered(false);
         stopFloating();
         ui.postDelayed(this::syncPet, animate ? 260 : 0);
         if (groupSheet.getVisibility() == View.VISIBLE) {
@@ -10038,7 +10040,7 @@ public class MainActivity extends Activity implements Hub.Listener {
                         c.drawBitmap(s.custom, null, cr, cp);
                     } else {
                         IconPack.button(c, s.pkg, s.label, s.cat, s.icon, s.mono, cx, cy, sz);
-                        if (s.icon == null) postInvalidateDelayed(160);
+                        if (s.icon == null) Frames.later(this, 160);
                     }
                     String lb = s == null || !s.ok ? "Vacío" : s.label;
                     cp.setColor(on ? TXT : MUTED);

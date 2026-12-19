@@ -95,7 +95,7 @@ public class EdgeLightView extends View {
         c.drawRoundRect(r, rad, rad, sweep);
 
         // la luz gira 10 s al aparecer o cambiar de color y luego queda quieta (no gasta batería)
-        if (android.os.SystemClock.uptimeMillis() - since < 10_000) postInvalidateDelayed(50);
+        if (android.os.SystemClock.uptimeMillis() - since < 10_000) Frames.later(this, 50);
     }
 
     static int blend(int a, int b, float f) {

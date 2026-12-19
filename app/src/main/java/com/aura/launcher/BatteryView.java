@@ -124,7 +124,7 @@ public class BatteryView extends View {
 
         if (running && isShown() && (charging || level < 99)) {
             phase += charging ? 0.2f : 0.14f;
-            postInvalidateDelayed(charging ? 40 : 120); // la ola sigue viva sin redibujar a 60/120 fps
+            Frames.later(this, charging ? 40 : 120); // la ola sigue viva sin redibujar a 60/120 fps
         }
     }
 }

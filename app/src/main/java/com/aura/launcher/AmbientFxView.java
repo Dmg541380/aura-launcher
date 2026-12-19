@@ -651,7 +651,7 @@ public class AmbientFxView extends View {
         // estrellas fugaces
         if ((mask & 4) != 0) shooting(c, t);
         bp.setAlpha(255);
-        if (isShown()) postInvalidateDelayed(33); // 30 fps: suave y la mitad de trabajo
+        if (isShown()) Frames.later(this, 33); // 30 fps: suave y la mitad de trabajo
     }
 
     private float shootAt = -1, shootX, shootY, shootLen;

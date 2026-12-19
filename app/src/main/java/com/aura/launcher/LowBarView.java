@@ -44,6 +44,6 @@ public class LowBarView extends View {
         long nowMs = System.currentTimeMillis();
         if (lastMs != 0) t += Math.min(0.1f, (nowMs - lastMs) / 1000f);
         lastMs = nowMs;
-        if (running && getVisibility() == VISIBLE) postInvalidateDelayed(50);
+        if (running && getVisibility() == VISIBLE) Frames.later(this, 50);
     }
 }

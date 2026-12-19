@@ -165,7 +165,7 @@ public class LockStylesView extends View {
         tp.setLetterSpacing(0.04f);
         tp.setColor(al(0xFFFFFFFF, 0.7f));
         c.drawText("Desliza hacia arriba", cx, cy + R + d * 22, tp);
-        if (!aod && isShown()) postInvalidateDelayed(33); // 30 fps; en AOD solo redibuja el reloj (cada 30 s)
+        if (!aod && isShown()) Frames.later(this, 33); // 30 fps; en AOD solo redibuja el reloj (cada 30 s)
     }
 
     private float fpLift;

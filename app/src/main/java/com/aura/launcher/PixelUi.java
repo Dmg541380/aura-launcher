@@ -397,7 +397,7 @@ final class PixelUi {
             c.clipPath(cl);
             ap.draw(c, w / 2, h / 2 + s * 0.38f, s * 0.3f);
             c.restore();
-            if (isShown()) postInvalidateDelayed(t < 2.6f ? 33 : 120);
+            if (isShown()) Frames.later(this, t < 2.6f ? 33 : 120);
         }
     }
 }

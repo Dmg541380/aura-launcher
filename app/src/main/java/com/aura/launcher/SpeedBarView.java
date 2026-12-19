@@ -89,7 +89,7 @@ public class SpeedBarView extends View {
 
         phase += (dp(0.5f) + frac * dp(3.2f)) * k;
         if (phase > 1e6f) phase %= h * 1.6f;
-        if (running && isShown()) postInvalidateDelayed(33);
+        if (running && isShown()) Frames.later(this, 33);
         else lastT = 0;
     }
 }

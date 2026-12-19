@@ -1654,11 +1654,14 @@ public class PetView extends View {
 
         if (running && getVisibility() == VISIBLE) {
             boolean active = walking || dancing || panic || jumpY != 0 || any || bubbleA > 0.02f || act != A_NONE
-                    || grabbed || falling || menuA > 0.02f || thoughtA > 0.02f || mood != NORMAL
-                    || blink < 0.98f || squash > 0.01f || AuriCare.poops > 0 || dirt() > 0.4f || listening || thinking;
+                    || grabbed || falling || menuA > 0.02f || thoughtA > 0.02f
+                    || blink < 0.98f || squash > 0.01f || listening || thinking;
+            // ánimo, popó o suciedad: Auri se ve igual, solo se mueve un poco; no hace falta ir a 30 cuadros
+            boolean calm = mood != NORMAL || AuriCare.poops > 0 || dirt() > 0.4f;
             if (grabbed || falling || jumpY != 0) postInvalidateOnAnimation(); // arrastre: fluido
-            else if (active) postInvalidateDelayed(33);
-            else postInvalidateDelayed(sleepingNow() ? 400 : 200);
+            else if (active) Frames.later(this, 33);
+            else if (calm) Frames.later(this, 90);
+            else Frames.later(this, sleepingNow() ? 400 : 200);
         }
     }
 

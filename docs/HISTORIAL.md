@@ -531,6 +531,13 @@ Reloj de tarjeta, Gato pescador, Columna, Aura de color, Carga (porcentaje en pu
 - **Hogar de cristal, alarma**: el interruptor que no apagaba nada se cambió por un botón **+** para crear una alarma nueva. Sin alarmas muestra "Sin alarmas próximas".
 - **Menú de apps circular**: dos ajustes nuevos en Ajustes › Apps: **Tamaño de los íconos** (60 a 150 %) y **Tamaño de la esfera** (70 a 140 %). Se aplican al momento, en la esfera y en el panal, sin que las burbujas se tapen.
 
+## Versión 5.6
+
+- Consumo y calor: los redibujos de la isla, Auri y otras animaciones se iban acumulando con cada aviso o cambio de batería, hasta dibujarse a 60 cuadros por segundo en vez de 5 a 15. Ahora cada animación tiene un solo redibujo pendiente y se queda en su ritmo.
+- Con el cajón de apps abierto, el inicio difuminado de atrás deja de animarse.
+- Auri asomado en WhatsApp va fluido solo cuando entra, habla o baila; quieto se dibuja a 10 cuadros.
+- Auri con ánimo, popó o suciedad se dibuja a 11 cuadros en vez de 30 cuando no se mueve.
+
 ## Versión 5.5
 
 - Avisos junto a la isla: cada notificación llega como un punto con el ícono de su app al lado de la isla, y la isla se pinta de verde con una onda. Tocar el punto o la isla abre el aviso ahí mismo con Responder, Abrir y Descartar; se responde escribiendo debajo sin salir del inicio. Deslizar el aviso o el punto hacia un lado lo descarta, y hacia arriba lo cierra. También funciona en la pantalla de bloqueo (Abrir desbloquea primero). Se apaga o se prueba en Ajustes › Isla.

@@ -335,7 +335,7 @@ public class AiBarView extends View {
         lastMs = nowMs;
         // en reposo ~8 fps (solo respira el orbe); con voz, fluido
         if (active || press > 0) postInvalidateOnAnimation();
-        else if (running && isShown()) postInvalidateDelayed(200);
+        else if (running && isShown()) Frames.later(this, 200);
     }
 
     private void drawFaded(Canvas c, String s, float x, float maxX, float h) {

@@ -280,7 +280,7 @@ public class PanelHomeView extends View {
         drawMusic(c, u);
         c.restore();
 
-        if (playing && isShown()) postInvalidateDelayed(66);
+        if (playing && isShown()) Frames.later(this, 66);
     }
 
     private void text(Canvas c, String s, float x, float y, float size, Typeface tf, int color, float spacing, Paint.Align al) {

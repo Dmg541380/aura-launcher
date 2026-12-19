@@ -182,6 +182,6 @@ public class CelestialView extends View {
             star.setAlpha(a);
             c.drawCircle(xx, yy, dp(1.1f), star);
         }
-        postInvalidateDelayed(33);
+        Frames.later(this, 33);
     }
 }

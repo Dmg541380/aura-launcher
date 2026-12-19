@@ -8,13 +8,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.5.apk"><img src="https://img.shields.io/badge/versi%C3%B3n-5.5-3DDC84?logo=android&logoColor=white" alt="Versión 5.5"></a>
+  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.6.apk"><img src="https://img.shields.io/badge/versi%C3%B3n-5.6-3DDC84?logo=android&logoColor=white" alt="Versión 5.6"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-555" alt="Necesita Android 10 o más nuevo">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue" alt="Licencia MIT"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.5.apk"><img src="https://img.shields.io/badge/Descargar%20APK-5.5-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Descargar el APK de Aura Launcher 5.5" height="44"></a>
+  <a href="https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.6.apk"><img src="https://img.shields.io/badge/Descargar%20APK-5.6-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Descargar el APK de Aura Launcher 5.6" height="44"></a>
 </p>
 
 <p align="center">
@@ -56,7 +56,7 @@ La lista completa de cambios, versión por versión, está en [docs/HISTORIAL.md
 
 ## Descargar
 
-1. Baja el [APK de Aura 5.5](https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.5.apk) (también está en la carpeta `descargas/`).
+1. Baja el [APK de Aura 5.6](https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.6.apk) (también está en la carpeta `descargas/`).
 2. Ábrelo en el teléfono y permite instalar apps de esta fuente.
 3. Pulsa el botón de inicio y elige **Aura → Siempre**.
 

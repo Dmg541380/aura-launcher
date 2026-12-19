@@ -174,6 +174,6 @@ public class HaloView extends View {
             c.drawCircle(cx, cy, pr, soft);
         }
         // ~25 fps solo mientras hay algo que animar
-        if (playing || low || pulse > 0 || Math.abs((act ? 1f : 0f) - shown) > 0.02f) postInvalidateDelayed(40);
+        if (playing || low || pulse > 0 || Math.abs((act ? 1f : 0f) - shown) > 0.02f) Frames.later(this, 40);
     }
 }

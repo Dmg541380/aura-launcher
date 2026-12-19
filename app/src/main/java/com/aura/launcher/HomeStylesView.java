@@ -147,6 +147,15 @@ public class HomeStylesView extends View {
         else listener.onLong();
     };
 
+    /** Aura 5.6: con el cajón abierto el inicio queda difuminado detrás; se congela para no repetir el desenfoque. */
+    private boolean covered;
+
+    void setCovered(boolean on) {
+        if (covered == on) return;
+        covered = on;
+        if (!on) invalidate();
+    }
+
     public HomeStylesView(Context c) {
         super(c);
         d = c.getResources().getDisplayMetrics().density;
@@ -712,7 +721,7 @@ public class HomeStylesView extends View {
         }
         drawing = null;
         pruneFloors();
-        if (data.playing && isShown()) postInvalidateDelayed(500);
+        if (!covered && data.playing && isShown()) Frames.later(this, 500);
     }
 
     // 1 · Burbujas: fondo claro, círculos de color, hora en palabras
@@ -3107,7 +3116,7 @@ public class HomeStylesView extends View {
                 regF(fx - 0.06f, fy - 0.025f, fx + 0.06f, fy + 0.025f, A_SETTINGS);
             }
         }
-        if (isShown() && hasWindowFocus()) postInvalidateDelayed(100);
+        if (!covered && isShown() && hasWindowFocus()) Frames.later(this, 100);
     }
 
     // 28 · Nothing (puntos y conmutadores)
@@ -4586,7 +4595,7 @@ public class HomeStylesView extends View {
         regF(0.27f, by - 0.03f, 0.41f, by + 0.03f, A_PREV);
         regF(0.42f, by - 0.03f, 0.58f, by + 0.03f, A_PLAY);
         regF(0.59f, by - 0.03f, 0.73f, by + 0.03f, A_NEXT);
-        if (data.playing && isShown()) postInvalidateDelayed(140);
+        if (!covered && data.playing && isShown()) Frames.later(this, 140);
     }
 
     // 35 · Pantalla partida

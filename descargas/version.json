@@ -1,8 +1,8 @@
 {
   "android": {
-    "versionCode": 9,
-    "versionName": "5.5",
-    "url": "https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.5.apk",
-    "notas": "Avisos junto a la isla con onda verde: tócalos para verlos o responder y deslízalos para descartarlos. Ajustes más simples, menos memoria y textos derechos en todos los estilos."
+    "versionCode": 10,
+    "versionName": "5.6",
+    "url": "https://github.com/Dmg541380/aura-launcher/raw/main/descargas/AuraLauncher-5.6.apk",
+    "notas": "Gasta mucho menos batería y ya no calienta: la isla y Auri dejan de acelerarse con las horas. Todo se ve igual."
   }
 }

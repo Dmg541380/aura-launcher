@@ -246,6 +246,9 @@ class PeekView extends View {
             lay.draw(c);
             c.restore();
         }
-        if (isShown()) postInvalidateDelayed(40);
+        // Aura 5.6: encima de WhatsApp solo va fluido cuando entra, salta, habla o baila con música;
+        // quieto respira y parpadea a 10 cuadros, para no calentar el teléfono mientras chateas
+        boolean lively = in < 0.98f || hop != 0 || hopV != 0 || talking || music || blink < 0.9f;
+        if (isShown()) Frames.later(this, lively ? 33 : 100);
     }
 }

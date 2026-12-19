@@ -943,7 +943,7 @@ final class IslandView extends View {
     }
 
     private void invalidateSoon(long ms) {
-        postInvalidateDelayed(ms);
+        Frames.later(this, ms);
     }
 
     private void drawArt(Canvas c, RectF r, float rr, int alpha) {
